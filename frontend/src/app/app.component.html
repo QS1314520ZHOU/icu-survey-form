@@ -1,29 +1,38 @@
 <div class="survey-page">
-  <header class="survey-header">
-    <div class="header-left">
-      <h2>{{ meta().formName }}</h2>
-      <div class="meta-line">
-        <span class="pill">{{ meta().formId }}</span>
-        <span class="pill dept-pill">科室：{{ deptLabel() }}</span>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">ICU</span>
+      <div class="brand-text">
+        <h1>{{ meta().formName }}</h1>
+        <p>
+          <span class="form-id">{{ meta().formId }}</span>
+          <span class="brand-sep">·</span>
+          <span>{{ deptLabel() }}</span>
+          <span *ngIf="lastSavedAt()" class="saved-at">上次保存 {{ lastSavedAt() }}</span>
+        </p>
       </div>
     </div>
     <div class="actions">
-      <input
-        class="period-input"
-        type="month"
-        [ngModel]="period()"
-        (ngModelChange)="period.set($event); onPeriodChange()"
-      />
+      <label class="period-wrap">
+        <span>填报月份</span>
+        <input
+          class="period-input"
+          type="month"
+          aria-label="填报月份"
+          [ngModel]="period()"
+          (ngModelChange)="period.set($event); onPeriodChange()"
+        />
+      </label>
       <button
-        class="btn-ghost accent"
+        class="btn btn-autofill"
         type="button"
         [disabled]="autofilling()"
         (click)="runAutofill(true)"
       >
         {{ autofilling() ? '填充中…' : '自动填充' }}
       </button>
-      <button class="btn-ghost" type="button" (click)="exportJson()">导出 JSON</button>
-      <button class="btn-ghost" type="button" (click)="fileInput?.click()">导入 JSON</button>
+      <button class="btn btn-ghost" type="button" (click)="exportJson()">导出</button>
+      <button class="btn btn-ghost" type="button" (click)="fileInput?.click()">导入</button>
       <input
         #fileInput
         type="file"
@@ -31,123 +40,263 @@
         style="display: none"
         (change)="importJson($event)"
       />
-      <button class="btn-primary" type="button" [disabled]="saving()" (click)="save()">
+      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">
         {{ saving() ? '保存中…' : '保存填报' }}
       </button>
     </div>
   </header>
 
-  <section class="progress-panel panel">
-    <div class="progress-top">
-      <div>
-        <strong>填报进度</strong>
-        <span class="progress-num">{{ progress().filled }} / {{ progress().total }}</span>
-        <span class="progress-pct">{{ progress().percent }}%</span>
-      </div>
-      <div class="progress-meta">
-        <span *ngIf="lastSavedAt()">{{ lastSavedAt() }}</span>
-      </div>
-    </div>
-    <div class="progress-bar">
-      <div class="progress-fill" [style.width.%]="progress().percent"></div>
-    </div>
-    <div class="section-tabs">
-      <button
-        type="button"
-        *ngFor="let s of sections(); trackBy: trackSection"
-        class="section-tab"
-        [class.active]="activeSection() === s.id"
-        (click)="scrollToSection(s.id)"
-      >
-        {{ s.id }} · {{ s.title }}
-        <em>{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</em>
-      </button>
-    </div>
-  </section>
+  <div class="shell">
+    <aside class="sidebar">
+      <section class="progress-card">
+        <div class="progress-head">
+          <span class="progress-label">填报进度</span>
+          <span class="progress-pct">{{ progress().percent }}<small>%</small></span>
+        </div>
+        <div class="progress-bar" role="progressbar" [attr.aria-valuenow]="progress().percent" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill" [style.width.%]="progress().percent"></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat">
+            <strong>{{ progress().filled }}</strong>
+            <span>已填</span>
+          </div>
+          <div class="stat" [class.stat-warn]="missingCount() > 0">
+            <strong>{{ missingCount() }}</strong>
+            <span>未填</span>
+          </div>
+          <div class="stat">
+            <strong>{{ autoCount() }}</strong>
+            <span>自动填充</span>
+          </div>
+        </div>
+        <button
+          class="btn-jump"
+          type="button"
+          [disabled]="missingCount() === 0"
+          (click)="jumpToFirstMissing()"
+        >
+          {{ missingCount() === 0 ? '全部已填完' : '定位首个未填项' }}
+        </button>
+      </section>
 
-  <section
-    *ngFor="let s of sections(); trackBy: trackSection"
-    [id]="'survey-' + s.id"
-    class="panel section-panel"
-  >
-    <div class="section-header">
-      <span class="section-bar"></span>
-      <div>
-        <h3>{{ s.id }} · {{ s.title }}</h3>
-      </div>
-      <span class="section-badge">{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</span>
-    </div>
-
-    <div class="field-grid">
-      <div
-        *ngFor="let f of s.fields; trackBy: trackField"
-        class="field-item"
-        [class.skip]="f.skip"
-        [class.filled]="isFilled(f.code)"
-      >
-        <label class="field-label">
-          <span class="field-code">{{ f.code.split('.').slice(-1)[0] }}</span>
-          <span class="field-name">{{ f.name }}</span>
-          <span *ngIf="f.skip" class="tag skip-tag">跳过</span>
-          <span *ngIf="!f.skip && isAutoFilled(f.code)" class="tag auto-tag">自动</span>
-          <span *ngIf="!f.skip && !isAutoFilled(f.code) && f.required" class="tag req-tag">必填</span>
+      <section class="filter-card">
+        <label class="search-wrap">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input
+            type="search"
+            placeholder="搜索字段名称或编号"
+            aria-label="搜索字段名称或编号"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+          <button
+            *ngIf="searchQuery()"
+            class="search-clear"
+            type="button"
+            aria-label="清除搜索"
+            (click)="searchQuery.set('')"
+          >
+            ×
+          </button>
         </label>
+        <div class="filter-seg" role="group" aria-label="字段筛选">
+          <button
+            type="button"
+            [class.active]="filterMode() === 'all'"
+            [attr.aria-pressed]="filterMode() === 'all'"
+            (click)="filterMode.set('all')"
+          >
+            全部
+          </button>
+          <button
+            type="button"
+            [class.active]="filterMode() === 'missing'"
+            [attr.aria-pressed]="filterMode() === 'missing'"
+            (click)="filterMode.set('missing')"
+          >
+            未填 {{ missingCount() }}
+          </button>
+          <button
+            type="button"
+            [class.active]="filterMode() === 'auto'"
+            [attr.aria-pressed]="filterMode() === 'auto'"
+            (click)="filterMode.set('auto')"
+          >
+            自动 {{ autoCount() }}
+          </button>
+        </div>
+        <label class="skip-toggle">
+          <input
+            type="checkbox"
+            [ngModel]="showSkipped()"
+            (ngModelChange)="showSkipped.set($event)"
+          />
+          <span>显示流程跳过项（{{ progress().skipped }} 项，无需填报）</span>
+        </label>
+      </section>
 
-        <div *ngIf="f.skip" class="field-skip-hint">—</div>
+      <nav class="section-nav" aria-label="表单分区">
+        <button
+          type="button"
+          *ngFor="let s of sections(); trackBy: trackSection"
+          class="nav-item"
+          [class.active]="activeSection() === s.id"
+          [class.done]="sectionTotal(s) > 0 && sectionFilled(s) === sectionTotal(s)"
+          (click)="scrollToSection(s.id)"
+        >
+          <span class="nav-id">{{ s.id }}</span>
+          <span class="nav-main">
+            <span class="nav-title">{{ s.title }}</span>
+            <span class="nav-bar"><span [style.width.%]="sectionPercent(s)"></span></span>
+          </span>
+          <span class="nav-count">{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</span>
+        </button>
+      </nav>
 
-        <ng-container *ngIf="!f.skip">
-          <div *ngIf="f.type === '单选'" class="radio-row">
-            <ng-container *ngIf="f.options && f.options.length; else radioText">
-              <label *ngFor="let opt of f.options" class="radio-option">
-                <input
-                  type="radio"
-                  [name]="f.code"
-                  [value]="opt"
-                  [checked]="values()[f.code]?.value === opt"
-                  (change)="onRadioChange(f.code, opt)"
-                />
-                <span>{{ opt }}</span>
-              </label>
-            </ng-container>
-            <ng-template #radioText>
-              <input
-                class="text-input"
-                type="text"
-                [ngModel]="values()[f.code]?.value || ''"
-                (ngModelChange)="setValue(f.code, $event)"
-              />
-            </ng-template>
+      <p class="side-note">
+        带「自动」标记的数值来自系统汇总，可直接修改；改动后自动标记取消，以人工填报为准。无系统数据源的字段不会被编造填充。
+      </p>
+    </aside>
+
+    <main class="content">
+      <div *ngIf="isFiltering()" class="filter-banner">
+        <span>当前筛选显示 <strong>{{ visibleCount() }}</strong> 项</span>
+        <button type="button" (click)="clearFilters()">清除筛选</button>
+      </div>
+
+      <ng-container *ngFor="let s of sections(); trackBy: trackSection">
+        <section
+          *ngIf="visibleFields(s).length > 0"
+          [id]="'survey-' + s.id"
+          class="panel section-panel"
+        >
+          <div class="section-header">
+            <span class="section-id">{{ s.id }}</span>
+            <div class="section-head-text">
+              <h2>{{ s.title }}</h2>
+              <p *ngIf="s.desc">{{ s.desc }}</p>
+            </div>
+            <div class="section-meta">
+              <span class="section-badge">{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</span>
+              <span *ngIf="sectionSkipped(s) > 0 && !showSkipped()" class="section-skip-note">
+                另有 {{ sectionSkipped(s) }} 项流程跳过
+              </span>
+            </div>
+          </div>
+          <div class="section-progress">
+            <div [style.width.%]="sectionPercent(s)"></div>
           </div>
 
-          <input
-            *ngIf="f.type === '数值'"
-            class="text-input num"
-            type="number"
-            min="0"
-            step="any"
-            [ngModel]="values()[f.code]?.value ?? ''"
-            (ngModelChange)="setValue(f.code, $event)"
-          />
+          <div class="field-grid">
+            <div
+              *ngFor="let f of visibleFields(s); trackBy: trackField"
+              [id]="'field-' + f.code"
+              class="field-item"
+              [class.skip]="f.skip"
+              [class.filled]="!f.skip && isFilled(f.code)"
+              [class.missing]="!f.skip && !isFilled(f.code)"
+              [class.wide]="f.type === '文字说明'"
+            >
+              <div class="field-label">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="field-name">{{ f.name }}</span>
+                <span *ngIf="f.skip" class="tag skip-tag">跳过</span>
+                <span *ngIf="!f.skip && isAutoFilled(f.code)" class="tag auto-tag">自动</span>
+                <span *ngIf="!f.skip && !isAutoFilled(f.code) && f.required && !isFilled(f.code)" class="tag req-tag">必填</span>
+                <span class="field-code">{{ f.code.split('.').slice(-1)[0] }}</span>
+              </div>
 
-          <textarea
-            *ngIf="f.type === '文字说明'"
-            class="text-area"
-            rows="3"
-            [ngModel]="values()[f.code]?.value || ''"
-            (ngModelChange)="setValue(f.code, $event)"
-          ></textarea>
+              <div *ngIf="f.skip" class="field-skip-hint">流程控制不需要填写</div>
 
-          <input
-            *ngIf="f.type !== '单选' && f.type !== '数值' && f.type !== '文字说明'"
-            class="text-input"
-            type="text"
-            [ngModel]="values()[f.code]?.value || ''"
-            (ngModelChange)="setValue(f.code, $event)"
-          />
-        </ng-container>
-      </div>
-    </div>
-  </section>
+              <ng-container *ngIf="!f.skip">
+                <div *ngIf="f.type === '单选'" class="radio-row">
+                  <ng-container *ngIf="f.options && f.options.length; else radioText">
+                    <label
+                      *ngFor="let opt of f.options"
+                      class="radio-option"
+                      [class.checked]="values()[f.code]?.value === opt"
+                    >
+                      <input
+                        type="radio"
+                        [name]="f.code"
+                        [value]="opt"
+                        [checked]="values()[f.code]?.value === opt"
+                        (change)="onRadioChange(f.code, opt)"
+                      />
+                      <span>{{ opt }}</span>
+                    </label>
+                  </ng-container>
+                  <ng-template #radioText>
+                    <input
+                      class="text-input"
+                      type="text"
+                      placeholder="请填写"
+                      [attr.aria-label]="f.name"
+                      [ngModel]="values()[f.code]?.value || ''"
+                      (ngModelChange)="setValue(f.code, $event)"
+                    />
+                  </ng-template>
+                </div>
 
-  <div *ngIf="toastMsg()" class="toast" [class.warn]="!toastOk()">{{ toastMsg() }}</div>
+                <input
+                  *ngIf="f.type === '数值'"
+                  class="text-input num"
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                  placeholder="—"
+                  [attr.aria-label]="f.name"
+                  [ngModel]="values()[f.code]?.value ?? ''"
+                  (ngModelChange)="setValue(f.code, $event)"
+                />
+
+                <textarea
+                  *ngIf="f.type === '文字说明'"
+                  class="text-area"
+                  rows="3"
+                  placeholder="请填写说明"
+                  [attr.aria-label]="f.name"
+                  [ngModel]="values()[f.code]?.value || ''"
+                  (ngModelChange)="setValue(f.code, $event)"
+                ></textarea>
+
+                <input
+                  *ngIf="f.type !== '单选' && f.type !== '数值' && f.type !== '文字说明'"
+                  class="text-input"
+                  type="text"
+                  placeholder="请填写"
+                  [attr.aria-label]="f.name"
+                  [ngModel]="values()[f.code]?.value || ''"
+                  (ngModelChange)="setValue(f.code, $event)"
+                />
+
+                <p
+                  *ngIf="isAutoFilled(f.code) && autoSource(f.code)"
+                  class="auto-source"
+                  [title]="autoSource(f.code)"
+                >
+                  来源 {{ autoSource(f.code) }}
+                </p>
+              </ng-container>
+            </div>
+          </div>
+        </section>
+      </ng-container>
+
+      <section *ngIf="sections().length > 0 && visibleCount() === 0" class="empty-panel">
+        <h2>没有符合条件的字段</h2>
+        <p>换个关键词，或清除当前筛选再看。</p>
+        <button type="button" class="btn-empty" (click)="clearFilters()">清除筛选</button>
+      </section>
+
+      <section *ngIf="sections().length === 0" class="empty-panel">
+        <h2>正在加载表单…</h2>
+        <p>若长时间无内容，请确认后端服务已启动后刷新页面。</p>
+      </section>
+    </main>
+  </div>
+
+  <div *ngIf="toastMsg()" class="toast" [class.warn]="!toastOk()" role="status">{{ toastMsg() }}</div>
 </div>

@@ -65,11 +65,26 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly autofillCount = signal(0);
   readonly lastSavedAt = signal('');
   readonly activeSection = signal('S1');
+  readonly searchQuery = signal('');
+  readonly filterMode = signal<'all' | 'missing' | 'auto'>('all');
+  readonly showSkipped = signal(false);
   readonly toastMsg = signal('');
   readonly toastOk = signal(true);
 
   readonly progress = computed<ProgressInfo>(() => this.calcProgress());
   readonly totalFields = computed(() => this.progress().total);
+  readonly missingCount = computed(() => this.progress().total - this.progress().filled);
+  readonly autoCount = computed(() => {
+    const map = this.values();
+    return Object.keys(map).filter((code) => map[code].autoFilled && this.isFilled(code, map))
+      .length;
+  });
+  readonly visibleCount = computed(() =>
+    this.sections().reduce((sum, s) => sum + this.visibleFields(s).length, 0)
+  );
+  readonly isFiltering = computed(
+    () => this.searchQuery().trim() !== '' || this.filterMode() !== 'all'
+  );
 
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private booted = false;
@@ -115,6 +130,52 @@ export class AppComponent implements OnInit, OnDestroy {
     return !!st?.autoFilled && this.isFilled(code);
   }
 
+  autoSource(code: string): string {
+    return this.values()[code]?.autoSource || '';
+  }
+
+  sectionPercent(s: SurveySection): number {
+    const total = this.sectionTotal(s);
+    return total ? Math.round((this.sectionFilled(s) / total) * 100) : 0;
+  }
+
+  sectionSkipped(s: SurveySection): number {
+    return s.fields.filter((f) => f.skip).length;
+  }
+
+  visibleFields(s: SurveySection): SurveyField[] {
+    const q = this.searchQuery().trim().toLowerCase();
+    const mode = this.filterMode();
+    return s.fields.filter((f) => {
+      if (f.skip && !this.showSkipped()) return false;
+      if (mode === 'missing' && (f.skip || this.isFilled(f.code))) return false;
+      if (mode === 'auto' && !this.isAutoFilled(f.code)) return false;
+      if (q && !`${f.code} ${f.name}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.filterMode.set('all');
+  }
+
+  jumpToFirstMissing(): void {
+    for (const s of this.sections()) {
+      const target = s.fields.find((f) => !f.skip && !this.isFilled(f.code));
+      if (!target) continue;
+      this.clearFilters();
+      this.activeSection.set(s.id);
+      setTimeout(() => {
+        const el = document.getElementById(`field-${target.code}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+      }, 60);
+      return;
+    }
+    this.showToast('全部已填完');
+  }
+
   setValue(code: string, v: string | number | null): void {
     const next = v === null || v === undefined ? '' : String(v);
     this.values.update((map) => {
@@ -132,10 +193,14 @@ export class AppComponent implements OnInit, OnDestroy {
 
   scrollToSection(id: string): void {
     this.activeSection.set(id);
-    const el = document.getElementById(`survey-${id}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!document.getElementById(`survey-${id}`)) {
+      this.clearFilters();
     }
+    setTimeout(() => {
+      document
+        .getElementById(`survey-${id}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   }
 
   async runAutofill(force = false): Promise<number> {

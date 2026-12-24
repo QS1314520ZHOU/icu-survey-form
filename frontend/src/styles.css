@@ -1,27 +1,37 @@
 :root {
-  --brand: #1e5eb8;
-  --brand-weak: #e8f1fc;
-  --good: #0e7a52;
-  --good-weak: #e5f6ef;
-  --text-title: #1b2430;
-  --text-body: #3a4553;
-  --text-sub: #6b7788;
-  --bg-card: #ffffff;
-  --bg-page: #f4f6f9;
-  --border: #e3e8ef;
-  --border-strong: #c9d2de;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --warn: #b45309;
-  --warn-weak: #fff7ed;
+  --navy: #0f2a44;
+  --navy-deep: #0a1f33;
+  --primary: #1769d6;
+  --primary-soft: #e8f1fd;
+  --primary-line: #c7dcf7;
+  --mint: #0db894;
+  --mint-deep: #078a6f;
+  --mint-soft: #e2f7f1;
+  --amber: #b7791f;
+  --amber-soft: #fff4dd;
+  --ink: #152536;
+  --text-body: #34465c;
+  --text-sub: #71839a;
+  --surface: #ffffff;
+  --paper: #eef2f6;
+  --line: #e2eaf2;
+  --line-strong: #c9d6e4;
+  --shadow: 0 8px 24px rgba(15, 42, 68, 0.06);
+  --shadow-lg: 0 16px 36px rgba(15, 42, 68, 0.16);
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
 body {
-  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: var(--bg-page);
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(1100px 420px at 85% -120px, rgba(23, 105, 214, 0.10), transparent 60%),
+    var(--paper);
   color: var(--text-body);
   font-size: 14px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 button, input, textarea, select { font: inherit; }
+::selection { background: var(--primary-line); }
