@@ -1,0 +1,1325 @@
+{
+  "meta": {
+    "formId": "P01",
+    "formName": "重症医学专业调查表",
+    "version": "ncis1",
+    "source": "NCIS 填报导出"
+  },
+  "sections": [
+    {
+      "id": "S1",
+      "title": "科室设置",
+      "desc": "重症医学科基本设置情况",
+      "fields": [
+        {
+          "code": "P01.S1.I001",
+          "name": "你院是否设有重症医学科？",
+          "type": "单选",
+          "required": true,
+          "status": "已填",
+          "skip": false,
+          "options": [
+            "是",
+            "否"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "ICU 综合质量指标",
+      "desc": "运行效率、集束化治疗、镇痛镇静、营养、感染与安全等综合指标",
+      "fields": [
+        {
+          "code": "P01.S2.I001",
+          "name": "同期ICU收治患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I002",
+          "name": "同期医院收治患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I003",
+          "name": "ICU实际占用总床日数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I004",
+          "name": "同期ICU实际开放总床日数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I005",
+          "name": "ICU医师总数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I006",
+          "name": "ICU护士总数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I007",
+          "name": "入ICU后首次APACHEⅡ评分≥15分患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I008",
+          "name": "入ICU诊断为感染性休克并完成1h集束化治疗的患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I009",
+          "name": "入ICU诊断为感染性休克并完成3h集束化治疗的患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I010",
+          "name": "入ICU诊断为感染性休克并完成6h集束化治疗的患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I011",
+          "name": "ICU收治感染性休克的总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I012",
+          "name": "同期使用抗菌药物治疗的患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I013",
+          "name": "同期使用抗菌药物治疗的ICU患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I014",
+          "name": "使用抗菌药物治疗前病原学送检患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I015",
+          "name": "使用抗菌药物治疗前病原学送检的ICU患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I016",
+          "name": "使用抗菌药物治疗前微生物学标本送检的ICU患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I017",
+          "name": "使用抗菌药物治疗前G实验或GM实验送检的ICU患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I018",
+          "name": "进行DVT预防的ICU患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I019",
+          "name": "药物预防DVT的总患者数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I020",
+          "name": "机械预防DVT的总患者数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I021",
+          "name": "下腔静脉滤器预防DVT的总患者数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I022",
+          "name": "其中诊断为DVT的患者数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I023",
+          "name": "存在DVT预防患者的住院病死数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I024",
+          "name": "其中明确诊断DVT患者的住院病死数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I025",
+          "name": "与去年相比较该指标的变化趋势是",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "上升",
+            "下降",
+            "无明显变化"
+          ]
+        },
+        {
+          "code": "P01.S2.I026",
+          "name": "上升值",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S2.I027",
+          "name": "下降值",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S2.I028",
+          "name": "是否有管理团队？",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "是",
+            "否"
+          ]
+        },
+        {
+          "code": "P01.S2.I029",
+          "name": "是否有应急预案？",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "是",
+            "否"
+          ]
+        },
+        {
+          "code": "P01.S2.I030",
+          "name": "进行镇痛评估的ICU患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I031",
+          "name": "进行镇静评估的ICU患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I032",
+          "name": "ICU内完成意识评估的急性脑损伤患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I033",
+          "name": "同期ICU急性脑损伤患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I034",
+          "name": "入住ICU超过48h的患者中48h内启动EN的患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I035",
+          "name": "同期入住ICU超过48h的患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I036",
+          "name": "ICU患者预计病死率",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I037",
+          "name": "ICU死亡患者数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I038",
+          "name": "ICU非计划气管插管拔管例数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I039",
+          "name": "同期ICU患者气管插管拔管总例数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I040",
+          "name": "住院患者非计划气管插管拔管例数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I041",
+          "name": "同期住院患者气管插管拔管总例数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I042",
+          "name": "ICU气管插管计划拔管后48h再插管例数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I043",
+          "name": "同期ICU患者气管插管拔管总例数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I044",
+          "name": "非计划转入ICU的手术患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I045",
+          "name": "同期转入ICU的手术患者总数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I046",
+          "name": "转出ICU后48h内重返ICU的患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I047",
+          "name": "同期转出ICU的患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I048",
+          "name": "ICU相关肺炎新发病例次数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I049",
+          "name": "同期ICU患者有创机械通气累计使用天数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I050",
+          "name": "诊断VAP患者的院内死亡人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I051",
+          "name": "与去年相比较该指标的变化趋势是",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "上升",
+            "下降",
+            "无明显变化"
+          ]
+        },
+        {
+          "code": "P01.S2.I052",
+          "name": "上升值",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S2.I053",
+          "name": "下降值",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S2.I054",
+          "name": "是否有管理团队？",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "是",
+            "否"
+          ]
+        },
+        {
+          "code": "P01.S2.I055",
+          "name": "本ICU本年度收治的VAP患者中，排名第一的院内感染致病菌名称",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I056",
+          "name": "本ICU本年度收治的VAP患者中，排名第二的院内感染致病菌名称",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I057",
+          "name": "本ICU本年度收治的VAP患者中，排名第三的院内感染致病菌名称",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I058",
+          "name": "VAP患者使用频次排名第一的抗菌药物",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I059",
+          "name": "VAP患者使用频次排名第二的抗菌药物为",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I060",
+          "name": "VAP患者使用频次排名第三的抗菌药物为",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I061",
+          "name": "ICU相关血流感染新发病例次数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I062",
+          "name": "同期ICU患者血管导管累计使用天数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I063",
+          "name": "诊断CRBSI患者的院内死亡人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S2.I064",
+          "name": "与去年相比较该指标的变化趋势是",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "上升",
+            "下降",
+            "无明显变化"
+          ]
+        },
+        {
+          "code": "P01.S2.I065",
+          "name": "上升值",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S2.I066",
+          "name": "下降值",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S2.I067",
+          "name": "是否有管理团队？",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": [
+            "是",
+            "否"
+          ]
+        },
+        {
+          "code": "P01.S2.I068",
+          "name": "本ICU本年度收治的CRBSI患者中，排名第一的院内感染致病菌名称",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I069",
+          "name": "本ICU本年度收治的CRBSI患者中，排名第二的院内感染致病菌名称",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I070",
+          "name": "本ICU本年度收治的CRBSI患者中，排名第三的院内感染致病菌名称",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I071",
+          "name": "CRBSI患者使用频次排名第一的抗菌药物",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I072",
+          "name": "CRBSI患者使用频次排名第二的抗菌药物为",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S2.I073",
+          "name": "CRBSI患者使用频次排名第三的抗菌药物为",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "脓毒症休克",
+      "desc": "脓毒症休克患者构成、感染部位、致病菌与转归",
+      "fields": [
+        {
+          "code": "P01.S3.I001",
+          "name": "本年度全院收治的脓毒症休克患者年龄构成",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I002",
+          "name": "年龄＜18岁人数（全院）",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I003",
+          "name": "年龄18-64岁人数（全院）",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I004",
+          "name": "年龄≥65岁人数（全院）",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I005",
+          "name": "本年度ICU收治的脓毒症休克患者年龄构成",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I006",
+          "name": "年龄＜18岁人数（ICU）",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I007",
+          "name": "年龄18-64岁人数（ICU）",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I008",
+          "name": "年龄≥65岁人数（ICU）",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S3.I009",
+          "name": "血流感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I010",
+          "name": "CRBSI血流感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I011",
+          "name": "非CRBSI血流感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I012",
+          "name": "肺部感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I013",
+          "name": "腹腔感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I014",
+          "name": "泌尿系感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I015",
+          "name": "中枢神经系统感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I016",
+          "name": "胆道感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I017",
+          "name": "胃肠道感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I018",
+          "name": "骨髓感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I019",
+          "name": "皮肤软组织感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I020",
+          "name": "其他部位感染人数",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I021",
+          "name": "本年度收治的脓毒症休克患者中，排名第一的院内感染致病菌：",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S3.I022",
+          "name": "本年度收治的脓毒症休克患者中，排名第二的院内感染致病菌：",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S3.I023",
+          "name": "本年度收治的脓毒症休克患者中，排名第三的院内感染致病菌：",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S3.I024",
+          "name": "使用频次排名第一的抗菌药物为：",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S3.I025",
+          "name": "使用频次排名第二的抗菌药物为：",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S3.I026",
+          "name": "使用频次排名第三的抗菌药物为：",
+          "type": "单选",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true,
+          "options": []
+        },
+        {
+          "code": "P01.S3.I027",
+          "name": "诊断为脓毒症休克的院内死亡人数（全院）",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        },
+        {
+          "code": "P01.S3.I028",
+          "name": "诊断为脓毒症休克的院内死亡人数（ICU）",
+          "type": "数值",
+          "required": false,
+          "status": "流程控制不需要填写",
+          "skip": true
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "ARDS",
+      "desc": "急性呼吸窘迫综合征人群、病因、通气与预后",
+      "fields": [
+        {
+          "code": "P01.S4.I001",
+          "name": "ARDS患者的人群指标",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I002",
+          "name": "非插管的男性ARDS人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I003",
+          "name": "插管的男性ARDS人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I004",
+          "name": "年龄＜18岁男性人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I005",
+          "name": "年龄18-64岁男性人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I006",
+          "name": "年龄≥65岁男性人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I007",
+          "name": "非插管的女性ARDS人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I008",
+          "name": "插管的女性ARDS人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I009",
+          "name": "年龄＜18岁女性人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I010",
+          "name": "年龄18-64岁女性人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I011",
+          "name": "年龄大于等于65岁女性人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I012",
+          "name": "严重程度分级为ARDS（轻度）的人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I013",
+          "name": "严重程度分级为ARDS（中度）的人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I014",
+          "name": "严重程度分级为ARDS（重度）的人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I015",
+          "name": "细菌性肺炎人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I016",
+          "name": "病毒性肺炎人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I017",
+          "name": "真菌性肺炎人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I018",
+          "name": "吸入性肺炎人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I019",
+          "name": "肺挫伤人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I020",
+          "name": "严重感染（肺外）人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I021",
+          "name": "严重创伤（肺外）人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I022",
+          "name": "急性重症胰腺炎人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I023",
+          "name": "大量输血人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I024",
+          "name": "体外循环人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I025",
+          "name": "其他原因人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I026",
+          "name": "本年度收治的肺内源性ARDS患者中，排名第一的病原微生物：",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": []
+        },
+        {
+          "code": "P01.S4.I027",
+          "name": "本年度收治的肺内源性ARDS患者中，排名第二的病原微生物：",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": []
+        },
+        {
+          "code": "P01.S4.I028",
+          "name": "本年度收治的肺内源性ARDS患者中，排名第三的病原微生物：",
+          "type": "单选",
+          "required": true,
+          "status": "未填",
+          "skip": false,
+          "options": []
+        },
+        {
+          "code": "P01.S4.I029",
+          "name": "实施有创机械通气的ARDS患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I030",
+          "name": "实施无创机械通气的ARDS患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I031",
+          "name": "实施高流量(HFNC)的ARDS患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I032",
+          "name": "平均机械通气支持天数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I033",
+          "name": "中重度ARDS患者肌松的使用人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I034",
+          "name": "中重度ARDS患者总人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I035",
+          "name": "实施ECMO支持的患者人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I036",
+          "name": "平均ECMO支持天数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I037",
+          "name": "实施俯卧位通气的人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I038",
+          "name": "轻度ARDS俯卧位人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I039",
+          "name": "中度ARDS俯卧位人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I040",
+          "name": "重度ARDS俯卧位人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I041",
+          "name": "平均俯卧位通气天数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I042",
+          "name": "平均每日俯卧位通气时间",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I043",
+          "name": "ARDS患者的院内死亡人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I044",
+          "name": "轻度ARDS患者院内死亡人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I045",
+          "name": "中度ARDS患者院内死亡人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S4.I046",
+          "name": "重度ARDS患者院内死亡人数",
+          "type": "数值",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "填报信息",
+      "desc": "填报人联系方式及补充说明",
+      "fields": [
+        {
+          "code": "P01.S5.I001",
+          "name": "填写人",
+          "type": "文本",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S5.I002",
+          "name": "部门/科室",
+          "type": "文本",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S5.I003",
+          "name": "职务/职称",
+          "type": "文本",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S5.I004",
+          "name": "手机号码",
+          "type": "文本",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        },
+        {
+          "code": "P01.S5.I005",
+          "name": "针对上述数据，医院需要说明的情况。",
+          "type": "文字说明",
+          "required": true,
+          "status": "未填",
+          "skip": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+server:
+  port: 8081
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+# MongoDB 连接（与 ICU 质控同一套业务库配置）
+# 启动时由 MongoUriEnvironmentPostProcessor 拼成 spring.data.mongodb.uri
+mongo:
+  host: 127.0.0.1
+  port: 27017
+  database: SmartCare
+  username: ""
+  password: ""
+  authSource: admin
+  # DataCenter 第二库（VI_ICU_EXAM* / VI_ICU_ZYBR）
+  center:
+    database: DataCenter
+
+spring:
+  application:
+    name: icu-survey-form
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd'T'HH:mm:ss.SSSXXX
+
+survey:
+  form-definition: classpath:survey-form-definition.json
+  collection: icu_survey_form
+  autofill-cache-ttl-seconds: 300
+
+logging:
+  level:
+    com.icu.survey: INFO

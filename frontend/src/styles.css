@@ -1,0 +1,27 @@
+:root {
+  --brand: #1e5eb8;
+  --brand-weak: #e8f1fc;
+  --good: #0e7a52;
+  --good-weak: #e5f6ef;
+  --text-title: #1b2430;
+  --text-body: #3a4553;
+  --text-sub: #6b7788;
+  --bg-card: #ffffff;
+  --bg-page: #f4f6f9;
+  --border: #e3e8ef;
+  --border-strong: #c9d2de;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --warn: #b45309;
+  --warn-weak: #fff7ed;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg-page);
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+button, input, textarea, select { font: inherit; }

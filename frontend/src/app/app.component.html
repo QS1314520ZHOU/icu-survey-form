@@ -1,0 +1,153 @@
+<div class="survey-page">
+  <header class="survey-header">
+    <div class="header-left">
+      <h2>{{ meta().formName }}</h2>
+      <div class="meta-line">
+        <span class="pill">{{ meta().formId }}</span>
+        <span class="pill dept-pill">科室：{{ deptLabel() }}</span>
+      </div>
+    </div>
+    <div class="actions">
+      <input
+        class="period-input"
+        type="month"
+        [ngModel]="period()"
+        (ngModelChange)="period.set($event); onPeriodChange()"
+      />
+      <button
+        class="btn-ghost accent"
+        type="button"
+        [disabled]="autofilling()"
+        (click)="runAutofill(true)"
+      >
+        {{ autofilling() ? '填充中…' : '自动填充' }}
+      </button>
+      <button class="btn-ghost" type="button" (click)="exportJson()">导出 JSON</button>
+      <button class="btn-ghost" type="button" (click)="fileInput?.click()">导入 JSON</button>
+      <input
+        #fileInput
+        type="file"
+        accept="application/json,.json"
+        style="display: none"
+        (change)="importJson($event)"
+      />
+      <button class="btn-primary" type="button" [disabled]="saving()" (click)="save()">
+        {{ saving() ? '保存中…' : '保存填报' }}
+      </button>
+    </div>
+  </header>
+
+  <section class="progress-panel panel">
+    <div class="progress-top">
+      <div>
+        <strong>填报进度</strong>
+        <span class="progress-num">{{ progress().filled }} / {{ progress().total }}</span>
+        <span class="progress-pct">{{ progress().percent }}%</span>
+      </div>
+      <div class="progress-meta">
+        <span *ngIf="lastSavedAt()">{{ lastSavedAt() }}</span>
+      </div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" [style.width.%]="progress().percent"></div>
+    </div>
+    <div class="section-tabs">
+      <button
+        type="button"
+        *ngFor="let s of sections(); trackBy: trackSection"
+        class="section-tab"
+        [class.active]="activeSection() === s.id"
+        (click)="scrollToSection(s.id)"
+      >
+        {{ s.id }} · {{ s.title }}
+        <em>{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</em>
+      </button>
+    </div>
+  </section>
+
+  <section
+    *ngFor="let s of sections(); trackBy: trackSection"
+    [id]="'survey-' + s.id"
+    class="panel section-panel"
+  >
+    <div class="section-header">
+      <span class="section-bar"></span>
+      <div>
+        <h3>{{ s.id }} · {{ s.title }}</h3>
+      </div>
+      <span class="section-badge">{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</span>
+    </div>
+
+    <div class="field-grid">
+      <div
+        *ngFor="let f of s.fields; trackBy: trackField"
+        class="field-item"
+        [class.skip]="f.skip"
+        [class.filled]="isFilled(f.code)"
+      >
+        <label class="field-label">
+          <span class="field-code">{{ f.code.split('.').slice(-1)[0] }}</span>
+          <span class="field-name">{{ f.name }}</span>
+          <span *ngIf="f.skip" class="tag skip-tag">跳过</span>
+          <span *ngIf="!f.skip && isAutoFilled(f.code)" class="tag auto-tag">自动</span>
+          <span *ngIf="!f.skip && !isAutoFilled(f.code) && f.required" class="tag req-tag">必填</span>
+        </label>
+
+        <div *ngIf="f.skip" class="field-skip-hint">—</div>
+
+        <ng-container *ngIf="!f.skip">
+          <div *ngIf="f.type === '单选'" class="radio-row">
+            <ng-container *ngIf="f.options && f.options.length; else radioText">
+              <label *ngFor="let opt of f.options" class="radio-option">
+                <input
+                  type="radio"
+                  [name]="f.code"
+                  [value]="opt"
+                  [checked]="values()[f.code]?.value === opt"
+                  (change)="onRadioChange(f.code, opt)"
+                />
+                <span>{{ opt }}</span>
+              </label>
+            </ng-container>
+            <ng-template #radioText>
+              <input
+                class="text-input"
+                type="text"
+                [ngModel]="values()[f.code]?.value || ''"
+                (ngModelChange)="setValue(f.code, $event)"
+              />
+            </ng-template>
+          </div>
+
+          <input
+            *ngIf="f.type === '数值'"
+            class="text-input num"
+            type="number"
+            min="0"
+            step="any"
+            [ngModel]="values()[f.code]?.value ?? ''"
+            (ngModelChange)="setValue(f.code, $event)"
+          />
+
+          <textarea
+            *ngIf="f.type === '文字说明'"
+            class="text-area"
+            rows="3"
+            [ngModel]="values()[f.code]?.value || ''"
+            (ngModelChange)="setValue(f.code, $event)"
+          ></textarea>
+
+          <input
+            *ngIf="f.type !== '单选' && f.type !== '数值' && f.type !== '文字说明'"
+            class="text-input"
+            type="text"
+            [ngModel]="values()[f.code]?.value || ''"
+            (ngModelChange)="setValue(f.code, $event)"
+          />
+        </ng-container>
+      </div>
+    </div>
+  </section>
+
+  <div *ngIf="toastMsg()" class="toast" [class.warn]="!toastOk()">{{ toastMsg() }}</div>
+</div>
