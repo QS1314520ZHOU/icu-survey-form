@@ -1,37 +1,26 @@
+/* 配色与宿主系统一致：宝蓝主色 / 浅蓝灰底 / 白面板 / 淡蓝表头 / 隔行浅蓝 */
 :root {
-  --navy: #0f2a44;
-  --navy-deep: #0a1f33;
-  --primary: #1769d6;
-  --primary-soft: #e8f1fd;
-  --primary-line: #c7dcf7;
-  --mint: #0db894;
-  --mint-deep: #078a6f;
-  --mint-soft: #e2f7f1;
-  --amber: #b7791f;
-  --amber-soft: #fff4dd;
-  --ink: #152536;
-  --text-body: #34465c;
-  --text-sub: #71839a;
-  --surface: #ffffff;
-  --paper: #eef2f6;
-  --line: #e2eaf2;
-  --line-strong: #c9d6e4;
-  --shadow: 0 8px 24px rgba(15, 42, 68, 0.06);
-  --shadow-lg: 0 16px 36px rgba(15, 42, 68, 0.16);
+  --blue: #1e6fd9;
+  --blue-deep: #185cb8;
+  --blue-bright: #1493ff;
+  --head-tint: #c9dbfa;
+  --row-alt: #f4f8ff;
+  --page: #e6edf8;
+  --border: #d8e2f2;
+  --border-input: #ccd6e6;
+  --text: #26313f;
+  --text-2: #5c6b7f;
+  --text-3: #93a3b8;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body {
-  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
-  background:
-    radial-gradient(1100px 420px at 85% -120px, rgba(23, 105, 214, 0.10), transparent 60%),
-    var(--paper);
-  color: var(--text-body);
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: linear-gradient(180deg, #dfe9f7 0, var(--page) 180px);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
 }
 button, input, textarea, select { font: inherit; }
-::selection { background: var(--primary-line); }

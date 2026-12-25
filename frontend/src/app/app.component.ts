@@ -64,7 +64,7 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly saving = signal(false);
   readonly autofillCount = signal(0);
   readonly lastSavedAt = signal('');
-  readonly activeSection = signal('S1');
+  readonly activeSection = signal('S2');
   readonly searchQuery = signal('');
   readonly filterMode = signal<'all' | 'missing' | 'auto'>('all');
   readonly showSkipped = signal(false);
@@ -79,8 +79,13 @@ export class AppComponent implements OnInit, OnDestroy {
     return Object.keys(map).filter((code) => map[code].autoFilled && this.isFilled(code, map))
       .length;
   });
+  /** S1 只有一个问题，不单独成区，挪到左栏紧凑排；主区与导航只剩 S2–S5 */
+  readonly mainSections = computed(() => this.sections().filter((s) => s.id !== 'S1'));
+  readonly s1Field = computed(
+    () => this.sections().find((s) => s.id === 'S1')?.fields[0] ?? null
+  );
   readonly visibleCount = computed(() =>
-    this.sections().reduce((sum, s) => sum + this.visibleFields(s).length, 0)
+    this.mainSections().reduce((sum, s) => sum + this.visibleFields(s).length, 0)
   );
   readonly isFiltering = computed(
     () => this.searchQuery().trim() !== '' || this.filterMode() !== 'all'
@@ -600,12 +605,12 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private onScroll = (): void => {
-    let current = this.sections()[0]?.id || 'S1';
-    for (const s of this.sections()) {
+    let current = this.mainSections()[0]?.id || 'S2';
+    for (const s of this.mainSections()) {
       const el = document.getElementById(`survey-${s.id}`);
       if (!el) continue;
       const top = el.getBoundingClientRect().top;
-      if (top <= 140) current = s.id;
+      if (top <= 120) current = s.id;
     }
     if (current) this.activeSection.set(current);
   };
