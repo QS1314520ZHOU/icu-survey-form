@@ -76,3 +76,38 @@ export interface ProgressInfo {
   skipped: number;
   percent: number;
 }
+
+export interface IndicatorParam {
+  key: string;
+  label: string;
+  unit: string;
+  default: number;
+}
+
+export interface IndicatorPatient {
+  id: string;
+  name?: string;
+  bed?: string;
+  visit_no?: string;
+  hit_reason?: string;
+}
+
+export interface IndicatorDetail {
+  indicator: string;
+  name: string;
+  condition: string;
+  period: string;
+  dept_code: string;
+  params: IndicatorParam[];
+  algorithm: { params: Record<string, number>; version: number };
+  summary: { numerator: number | null; denominator: number | null; value: number | null };
+  patients: IndicatorPatient[];
+  patient_source_configured: boolean;
+  note?: string;
+  snapshot: {
+    algorithm_version: number;
+    included: string[];
+    excluded: { id: string; reason: string }[];
+    count: number;
+  } | null;
+}

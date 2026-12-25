@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { SurveyApiService } from './survey-api.service';
 import {
   AutofillResponse,
+  IndicatorDetail,
   ProgressInfo,
   SurveyField,
   SurveySection,
@@ -69,6 +70,15 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly filterMode = signal<'all' | 'missing' | 'auto'>('all');
   readonly showSkipped = signal(false);
   readonly dirty = signal(false);
+
+  // 指标明细抽屉
+  readonly detailField = signal<SurveyField | null>(null);
+  readonly detail = signal<IndicatorDetail | null>(null);
+  readonly detailLoading = signal(false);
+  readonly detailPart = signal<'numerator' | 'denominator'>('numerator');
+  readonly paramEdits = signal<Record<string, number>>({});
+  readonly includedIds = signal<Set<string>>(new Set());
+  readonly excludeReasons = signal<Record<string, string>>({});
   readonly toastMsg = signal('');
   readonly toastOk = signal(true);
 
@@ -370,6 +380,131 @@ export class AppComponent implements OnInit, OnDestroy {
     if (gen !== this.bootGen) return;
     await this.runAutofill(false);
     this.dirty.set(false);
+  }
+
+  /** 自动填充来源形如 indicator:ICU-04:numerator，可打开明细 */
+  indicatorOf(code: string): string | null {
+    const src = this.autoSource(code);
+    const m = src.match(/^indicator:([^:]+):(numerator|denominator)/);
+    return m ? m[1] : null;
+  }
+
+  async openDetail(f: SurveyField): Promise<void> {
+    const indicator = this.indicatorOf(f.code);
+    if (!indicator) return;
+    const part = this.autoSource(f.code).includes(':denominator')
+      ? 'denominator' : 'numerator';
+    this.detailPart.set(part as 'numerator' | 'denominator');
+    this.detailField.set(f);
+    this.detail.set(null);
+    await this.loadDetail(indicator);
+  }
+
+  private async loadDetail(indicator: string): Promise<void> {
+    this.detailLoading.set(true);
+    try {
+      const res = await this.api
+        .getIndicatorDetail(indicator, this.period(), this.deptCode())
+        .toPromise();
+      if (!res) return;
+      this.detail.set(res);
+      this.paramEdits.set({ ...res.algorithm.params });
+      const included = new Set<string>(
+        res.snapshot?.included ?? res.patients.map((pt) => pt.id)
+      );
+      this.includedIds.set(included);
+      const reasons: Record<string, string> = {};
+      for (const ex of res.snapshot?.excluded ?? []) {
+        reasons[ex.id] = ex.reason;
+      }
+      this.excludeReasons.set(reasons);
+    } catch {
+      this.showToast('指标明细加载失败', false);
+    } finally {
+      this.detailLoading.set(false);
+    }
+  }
+
+  closeDetail(): void {
+    this.detailField.set(null);
+    this.detail.set(null);
+  }
+
+  setParam(key: string, v: string | number | null): void {
+    const num = v === null || v === '' ? NaN : Number(v);
+    this.paramEdits.update((m) => ({ ...m, [key]: num }));
+  }
+
+  async saveAlgorithm(): Promise<void> {
+    const d = this.detail();
+    if (!d) return;
+    const params: Record<string, number> = {};
+    for (const p of d.params) {
+      const v = this.paramEdits()[p.key];
+      if (v === undefined || Number.isNaN(v)) {
+        this.showToast(`参数「${p.label}」须为数值`, false);
+        return;
+      }
+      params[p.key] = v;
+    }
+    try {
+      const res = await this.api.saveIndicatorAlgorithm(d.indicator, params).toPromise();
+      this.showToast(`算法已保存（v${res?.version ?? ''}），已按新条件重新检索`);
+      await this.loadDetail(d.indicator);
+    } catch {
+      this.showToast('算法保存失败', false);
+    }
+  }
+
+  toggleIncluded(id: string, checked: boolean): void {
+    this.includedIds.update((set) => {
+      const next = new Set(set);
+      if (checked) next.add(id); else next.delete(id);
+      return next;
+    });
+  }
+
+  setExcludeReason(id: string, reason: string): void {
+    this.excludeReasons.update((m) => ({ ...m, [id]: reason }));
+  }
+
+  readonly includedCount = computed(() => this.includedIds().size);
+
+  async confirmDetail(): Promise<void> {
+    const d = this.detail();
+    const f = this.detailField();
+    if (!d || !f) return;
+    const included = d.patients.filter((pt) => this.includedIds().has(pt.id)).map((pt) => pt.id);
+    const excluded = d.patients
+      .filter((pt) => !this.includedIds().has(pt.id))
+      .map((pt) => ({ id: pt.id, reason: this.excludeReasons()[pt.id] || '' }));
+    if (excluded.some((ex) => !ex.reason.trim())) {
+      this.showToast('排除的病人须填写原因', false);
+      return;
+    }
+    try {
+      const res = await this.api.confirmIndicator(d.indicator, {
+        period: this.period(),
+        dept_code: this.deptCode(),
+        algorithm_version: d.algorithm.version,
+        included,
+        excluded,
+      }).toPromise();
+      const count = res?.count ?? included.length;
+      this.values.update((map) => ({
+        ...map,
+        [f.code]: {
+          value: String(count),
+          autoFilled: true,
+          autoSource: `indicator:${d.indicator}:${this.detailPart()}:confirmed`,
+        },
+      }));
+      this.dirty.set(true);
+      this.showToast(`已确认纳入 ${count} 人，记得保存填报`);
+      this.closeDetail();
+    } catch {
+      this.showToast('确认纳入失败', false);
+    }
   }
 
   trackField(_i: number, f: SurveyField): string {

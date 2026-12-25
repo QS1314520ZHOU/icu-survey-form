@@ -184,8 +184,8 @@
                   </ng-template>
                 </div>
 
+                <span *ngIf="f.type === '数值'" class="num-cell">
                 <input
-                  *ngIf="f.type === '数值'"
                   type="number"
                   min="0"
                   step="any"
@@ -197,6 +197,15 @@
                   [ngModel]="values()[f.code]?.value ?? ''"
                   (ngModelChange)="setValue(f.code, $event)"
                 />
+                <button
+                  *ngIf="indicatorOf(f.code)"
+                  type="button"
+                  class="detail-btn"
+                  (click)="openDetail(f)"
+                >
+                  明细
+                </button>
+                </span>
 
                 <textarea
                   *ngIf="f.type === '文字说明'"
@@ -235,6 +244,100 @@
       </div>
     </main>
   </div>
+
+
+  <div *ngIf="detailField() as df" class="drawer-mask" (click)="closeDetail()"></div>
+  <aside *ngIf="detailField() as df" class="drawer" aria-label="指标明细">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title">{{ detail()?.name || df.name }}</div>
+        <div class="drawer-sub">
+          {{ df.name }} · {{ detailPart() === 'numerator' ? '分子' : '分母' }} · {{ period() }}
+        </div>
+      </div>
+      <button type="button" class="drawer-close" aria-label="关闭" (click)="closeDetail()">×</button>
+    </div>
+
+    <div *ngIf="detailLoading()" class="drawer-empty">正在检索…</div>
+
+    <ng-container *ngIf="!detailLoading() && detail() as d">
+      <div class="drawer-sec">
+        <h3>纳入条件</h3>
+        <p>{{ d.condition }}</p>
+        <p class="drawer-summary">
+          预聚合：分子 <b>{{ d.summary.numerator ?? '—' }}</b> ·
+          分母 <b>{{ d.summary.denominator ?? '—' }}</b>
+          <span *ngIf="d.snapshot"> · 已确认纳入 <b>{{ d.snapshot.count }}</b> 人（算法 v{{ d.snapshot.algorithm_version }}）</span>
+        </p>
+      </div>
+
+      <div class="drawer-sec" *ngIf="d.params.length > 0">
+        <h3>算法参数 <span class="ver">v{{ d.algorithm.version }}</span></h3>
+        <div class="param-row" *ngFor="let p of d.params">
+          <label>{{ p.label }}</label>
+          <span class="param-input">
+            <input
+              type="number"
+              step="any"
+              [attr.aria-label]="p.label"
+              [ngModel]="paramEdits()[p.key]"
+              (ngModelChange)="setParam(p.key, $event)"
+            />
+            <span>{{ p.unit }}</span>
+          </span>
+        </div>
+        <button type="button" class="drawer-btn" (click)="saveAlgorithm()">
+          保存算法并重新检索
+        </button>
+      </div>
+
+      <div class="drawer-sec">
+        <h3>病人清单 <span class="ver">{{ d.patients.length }} 人</span></h3>
+        <p *ngIf="!d.patient_source_configured" class="drawer-note">{{ d.note }}</p>
+        <table *ngIf="d.patients.length > 0" class="patient-table">
+          <thead>
+            <tr><th>纳入</th><th>床号</th><th>姓名</th><th>住院号</th><th>命中原因</th><th>排除原因</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let pt of d.patients" [class.excluded]="!includedIds().has(pt.id)">
+              <td>
+                <input
+                  type="checkbox"
+                  [checked]="includedIds().has(pt.id)"
+                  (change)="toggleIncluded(pt.id, $any($event.target).checked)"
+                />
+              </td>
+              <td>{{ pt.bed || '—' }}</td>
+              <td>{{ pt.name || '—' }}</td>
+              <td>{{ pt.visit_no || '—' }}</td>
+              <td>{{ pt.hit_reason || '—' }}</td>
+              <td>
+                <input
+                  *ngIf="!includedIds().has(pt.id)"
+                  type="text"
+                  placeholder="必填"
+                  [ngModel]="excludeReasons()[pt.id] || ''"
+                  (ngModelChange)="setExcludeReason(pt.id, $event)"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="drawer-foot">
+        <span>确认纳入 <b>{{ includedCount() }}</b> 人</span>
+        <button
+          type="button"
+          class="primary"
+          [disabled]="d.patients.length === 0"
+          (click)="confirmDetail()"
+        >
+          确认纳入并计入
+        </button>
+      </div>
+    </ng-container>
+  </aside>
 
   <div *ngIf="toastMsg()" class="toast" [class.warn]="!toastOk()" role="status">{{ toastMsg() }}</div>
 </div>

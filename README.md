@@ -50,6 +50,9 @@ icu-survey-form/
 | GET | `/api/survey-form?form_id=P01&dept_code=all&period=YYYY-MM` | 读取该月填报（按月存取） |
 | POST | `/api/survey-form` | 保存（`_id = form_id\|dept_code\|period` upsert，按月一份） |
 | GET | `/api/survey-form/autofill?period=YYYY-MM&icu_unit=all&nocache=` | 自动填充 |
+| GET | `/api/survey-form/indicator/{code}/detail?period=YYYY-MM&dept_code=all` | 指标明细：纳入条件+算法参数+病人清单+已确认快照 |
+| PUT | `/api/survey-form/indicator/{code}/algorithm` | 修改指标算法参数（版本递增，存 `icu_survey_indicator_algorithm`） |
+| POST | `/api/survey-form/indicator/{code}/confirm` | 确认纳入快照（纳入/排除清单+算法版本，存 `icu_survey_indicator_snapshot`） |
 | GET | `/api/survey-form/definition` | 字段定义 |
 
 **GET 响应**

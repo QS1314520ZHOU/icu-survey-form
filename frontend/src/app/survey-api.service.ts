@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AutofillResponse,
+  IndicatorDetail,
   SaveSurveyPayload,
   SaveSurveyResponse,
   SurveyDefinition,
@@ -27,6 +28,40 @@ export class SurveyApiService {
       params = params.set('period', period);
     }
     return this.http.get<SurveyFormResponse>(`${this.base}/survey-form`, { params });
+  }
+
+  getIndicatorDetail(code: string, period: string, deptCode: string): Observable<IndicatorDetail> {
+    const params = new HttpParams().set('period', period).set('dept_code', deptCode);
+    return this.http.get<IndicatorDetail>(
+      `${this.base}/survey-form/indicator/${encodeURIComponent(code)}/detail`,
+      { params }
+    );
+  }
+
+  saveIndicatorAlgorithm(
+    code: string,
+    params: Record<string, number>
+  ): Observable<{ indicator: string; params: Record<string, number>; version: number }> {
+    return this.http.put<{ indicator: string; params: Record<string, number>; version: number }>(
+      `${this.base}/survey-form/indicator/${encodeURIComponent(code)}/algorithm`,
+      { params }
+    );
+  }
+
+  confirmIndicator(
+    code: string,
+    body: {
+      period: string;
+      dept_code: string;
+      algorithm_version: number;
+      included: string[];
+      excluded: { id: string; reason: string }[];
+    }
+  ): Observable<{ count: number; algorithm_version: number }> {
+    return this.http.post<{ count: number; algorithm_version: number }>(
+      `${this.base}/survey-form/indicator/${encodeURIComponent(code)}/confirm`,
+      body
+    );
   }
 
   saveForm(body: SaveSurveyPayload): Observable<SaveSurveyResponse> {

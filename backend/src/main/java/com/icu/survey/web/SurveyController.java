@@ -5,13 +5,16 @@ import com.icu.survey.model.FormDefinition;
 import com.icu.survey.model.SaveSurveyRequest;
 import com.icu.survey.model.SurveyFormResponse;
 import com.icu.survey.service.FormDefinitionService;
+import com.icu.survey.service.IndicatorDetailService;
 import com.icu.survey.service.SurveyAutofillService;
 import com.icu.survey.service.SurveyFormService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,13 +36,16 @@ public class SurveyController {
     private final SurveyFormService formService;
     private final SurveyAutofillService autofillService;
     private final FormDefinitionService definitionService;
+    private final IndicatorDetailService indicatorDetailService;
 
     public SurveyController(SurveyFormService formService,
                             SurveyAutofillService autofillService,
-                            FormDefinitionService definitionService) {
+                            FormDefinitionService definitionService,
+                            IndicatorDetailService indicatorDetailService) {
         this.formService = formService;
         this.autofillService = autofillService;
         this.definitionService = definitionService;
+        this.indicatorDetailService = indicatorDetailService;
     }
 
     /** 表单字段定义（153 项 / 5 分区） */
@@ -94,6 +100,77 @@ public class SurveyController {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "自动填充失败: " + e.getMessage());
         }
+    }
+
+    /** 指标明细：纳入条件 + 算法参数 + 病人清单 + 已确认快照 */
+    @GetMapping("/survey-form/indicator/{code}/detail")
+    public Map<String, Object> indicatorDetail(
+            @PathVariable String code,
+            @RequestParam(name = "period", required = false) String period,
+            @RequestParam(name = "dept_code", defaultValue = "all") String deptCode) {
+        String p = validPeriodOrCurrent(period);
+        try {
+            return indicatorDetailService.detail(code, p, deptCode);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    /** 修改指标算法参数（版本递增） */
+    @PutMapping("/survey-form/indicator/{code}/algorithm")
+    public Map<String, Object> saveIndicatorAlgorithm(
+            @PathVariable String code,
+            @RequestBody Map<String, Object> body) {
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> params = body.get("params") instanceof Map
+                    ? (Map<String, Object>) body.get("params") : null;
+            String updatedBy = body.get("updated_by") == null
+                    ? "" : String.valueOf(body.get("updated_by"));
+            return indicatorDetailService.saveAlgorithm(code, params, updatedBy);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        }
+    }
+
+    /** 确认纳入快照：纳入/排除清单 + 算法版本，计数以纳入人数为准 */
+    @PostMapping("/survey-form/indicator/{code}/confirm")
+    public Map<String, Object> confirmIndicator(
+            @PathVariable String code,
+            @RequestBody Map<String, Object> body) {
+        try {
+            String p = validPeriodOrCurrent(
+                    body.get("period") == null ? null : String.valueOf(body.get("period")));
+            String dept = body.get("dept_code") == null
+                    ? "all" : String.valueOf(body.get("dept_code"));
+            int version = body.get("algorithm_version") instanceof Number
+                    ? ((Number) body.get("algorithm_version")).intValue() : 0;
+            @SuppressWarnings("unchecked")
+            java.util.List<Object> included = body.get("included") instanceof java.util.List
+                    ? (java.util.List<Object>) body.get("included") : null;
+            @SuppressWarnings("unchecked")
+            java.util.List<Object> excluded = body.get("excluded") instanceof java.util.List
+                    ? (java.util.List<Object>) body.get("excluded") : null;
+            String updatedBy = body.get("updated_by") == null
+                    ? "" : String.valueOf(body.get("updated_by"));
+            return indicatorDetailService.confirm(code, p, dept, version, included, excluded, updatedBy);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        }
+    }
+
+    private String validPeriodOrCurrent(String period) {
+        String p = (period == null || period.trim().isEmpty())
+                ? LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"))
+                : period.trim();
+        if (!PERIOD.matcher(p).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period 须为 YYYY-MM 格式");
+        }
+        return p;
     }
 
     @ExceptionHandler(ResponseStatusException.class)

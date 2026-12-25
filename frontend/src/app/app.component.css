@@ -198,3 +198,70 @@ button.primary:hover:not(:disabled) { background: var(--blue-deep); color: #fff;
   .field:nth-child(even) { background: var(--row-alt); }
   .tab-row { gap: 22px; padding: 0 16px; }
 }
+
+/* 数值格 + 明细入口 */
+.num-cell { display: flex; gap: 6px; align-items: center; }
+.num-cell input[type="number"] { flex: 1; min-width: 0; width: auto; }
+.detail-btn {
+  height: 32px; padding: 0 10px; flex: none;
+  color: var(--blue); border-color: #b9d2f5; background: #eef4fe;
+}
+.detail-btn:hover { background: #e0edfd; color: var(--blue-deep); }
+
+/* 指标明细抽屉 */
+.drawer-mask {
+  position: fixed; inset: 0; background: rgba(28, 39, 51, .35); z-index: 900;
+}
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw);
+  background: #fff; z-index: 901; overflow-y: auto;
+  box-shadow: -12px 0 32px rgba(28, 39, 51, .18);
+  padding: 20px 24px 90px;
+}
+.drawer-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.drawer-title { font-size: 15.5px; font-weight: 600; color: #1c2733; }
+.drawer-sub { color: var(--text-2); margin-top: 4px; }
+.drawer-close {
+  border: none; background: transparent; font-size: 22px; line-height: 1;
+  padding: 2px 8px; height: auto; color: var(--text-2);
+}
+.drawer-empty { padding: 40px 0; text-align: center; color: var(--text-2); }
+.drawer-sec { padding: 18px 0 4px; }
+.drawer-sec h3 {
+  margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #1c2733;
+  border-left: 4px solid var(--blue-bright); padding-left: 10px;
+}
+.drawer-sec h3 .ver { color: var(--text-3); font-weight: normal; font-size: 12.5px; }
+.drawer-sec p { margin: 0 0 8px; line-height: 1.65; }
+.drawer-summary { color: var(--text-2); }
+.drawer-summary b { color: var(--blue-deep); }
+.drawer-note {
+  background: #fffaf0; border: 1px solid #e6d3a3; border-radius: 6px;
+  padding: 10px 14px; color: #7a5a10;
+}
+.param-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0;
+}
+.param-input { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+.param-input input { width: 110px; text-align: right; font-weight: 600; }
+.drawer-btn { margin-top: 10px; color: var(--blue); border-color: #b9d2f5; background: #eef4fe; }
+.patient-table { width: 100%; border-collapse: collapse; }
+.patient-table th {
+  background: var(--head-tint); text-align: left; font-weight: 600;
+  padding: 8px 10px; border: 1px solid #bcd2f6;
+}
+.patient-table td { padding: 8px 10px; border: 1px solid var(--border); }
+.patient-table tr:nth-child(even) td { background: var(--row-alt); }
+.patient-table tr.excluded td { color: var(--text-3); }
+.patient-table input[type="checkbox"] { accent-color: var(--blue); width: 15px; height: 15px; }
+.patient-table input[type="text"] { width: 100%; height: 30px; }
+.drawer-foot {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 24px; background: #fff; border-top: 1px solid var(--border);
+}
+.drawer-foot b { color: var(--blue); font-size: 16px; }
