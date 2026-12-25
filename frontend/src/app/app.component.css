@@ -200,13 +200,13 @@ button.primary:hover:not(:disabled) { background: var(--blue-deep); color: #fff;
 }
 
 /* 数值格 + 明细入口 */
-.num-cell { display: flex; gap: 6px; align-items: center; }
+.num-cell { display: flex; gap: 2px; align-items: center; }
 .num-cell input[type="number"] { flex: 1; min-width: 0; width: auto; }
 .detail-btn {
-  height: 32px; padding: 0 10px; flex: none;
-  color: var(--blue); border-color: #b9d2f5; background: #eef4fe;
+  height: auto; padding: 2px 4px; flex: none;
+  color: #8aa3c2; border: 0; background: transparent; font-size: 12px;
 }
-.detail-btn:hover { background: #e0edfd; color: var(--blue-deep); }
+.detail-btn:hover { color: var(--blue); text-decoration: underline; background: transparent; }
 
 /* 指标明细抽屉 */
 .drawer-mask {
