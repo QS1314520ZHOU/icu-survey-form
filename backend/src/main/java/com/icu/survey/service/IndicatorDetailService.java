@@ -71,8 +71,7 @@ public class IndicatorDetailService {
         out.put("patients", patients);
         out.put("patient_source_configured", patientSourceConfigured());
         if (!patientSourceConfigured()) {
-            out.put("note", "患者明细数据源未接通（DataCenter VI_ICU_* 未启用），"
-                    + "当前仅有预聚合分子/分母，无法列出具体病人");
+            out.put("note", "暂未接入患者明细，当前仅显示分子/分母汇总结果。");
         }
         out.put("snapshot", loadSnapshot(indicator, dept, period));
         return out;

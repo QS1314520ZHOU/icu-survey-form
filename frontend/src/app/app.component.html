@@ -114,22 +114,6 @@
           <span class="count">{{ sectionFilled(s) }}/{{ sectionTotal(s) }}</span>
         </button>
       </nav>
-
-      <div class="s1" *ngIf="s1Field() as f" [id]="'field-' + f.code">
-        <div class="s1-name">{{ f.name }}</div>
-        <div class="radios">
-          <label *ngFor="let opt of f.options">
-            <input
-              type="radio"
-              [name]="f.code"
-              [value]="opt"
-              [checked]="values()[f.code]?.value === opt"
-              (change)="onRadioChange(f.code, opt)"
-            />
-            {{ opt }}
-          </label>
-        </div>
-      </div>
     </aside>
 
     <main class="main">
@@ -265,14 +249,14 @@
         <h3>纳入条件</h3>
         <p>{{ d.condition }}</p>
         <p class="drawer-summary">
-          预聚合：分子 <b>{{ d.summary.numerator ?? '—' }}</b> ·
+          分子 <b>{{ d.summary.numerator ?? '—' }}</b> ·
           分母 <b>{{ d.summary.denominator ?? '—' }}</b>
-          <span *ngIf="d.snapshot"> · 已确认纳入 <b>{{ d.snapshot.count }}</b> 人（算法 v{{ d.snapshot.algorithm_version }}）</span>
+          <span *ngIf="d.snapshot"> · 已确认纳入 <b>{{ d.snapshot.count }}</b> 人</span>
         </p>
       </div>
 
       <div class="drawer-sec" *ngIf="d.params.length > 0">
-        <h3>算法参数 <span class="ver">v{{ d.algorithm.version }}</span></h3>
+        <h3>算法参数</h3>
         <div class="param-row" *ngFor="let p of d.params">
           <label>{{ p.label }}</label>
           <span class="param-input">

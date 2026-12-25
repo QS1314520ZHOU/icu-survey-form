@@ -90,11 +90,8 @@ export class AppComponent implements OnInit, OnDestroy {
     return Object.keys(map).filter((code) => map[code].autoFilled && this.isFilled(code, map))
       .length;
   });
-  /** S1 只有一个问题，不单独成区，挪到左栏紧凑排；主区与导航只剩 S2–S5 */
+  /** S1 不单独成区也不再展示（默认设有重症医学科）；主区与导航只剩 S2–S5 */
   readonly mainSections = computed(() => this.sections().filter((s) => s.id !== 'S1'));
-  readonly s1Field = computed(
-    () => this.sections().find((s) => s.id === 'S1')?.fields[0] ?? null
-  );
   readonly visibleCount = computed(() =>
     this.mainSections().reduce((sum, s) => sum + this.visibleFields(s).length, 0)
   );
@@ -655,6 +652,10 @@ export class AppComponent implements OnInit, OnDestroy {
         map[f.code] = { value: '', autoFilled: false, autoSource: '' };
       }
     }
+    // S1「你院是否设有重症医学科」不再展示，默认即为「是」
+    if (map['P01.S1.I001']) {
+      map['P01.S1.I001'] = { value: '是', autoFilled: false, autoSource: '' };
+    }
     this.values.set(map);
   }
 
@@ -663,6 +664,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.values.update((map) => {
       const next: Record<string, FieldState> = { ...map };
       for (const code of Object.keys(next)) {
+        // S1 已隐藏，固定为「是」，不被历史数据覆盖
+        if (code === 'P01.S1.I001') continue;
         if (code in data) {
           const raw = data[code];
           next[code] = {
