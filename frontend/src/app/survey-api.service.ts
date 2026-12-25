@@ -18,10 +18,13 @@ export class SurveyApiService {
     return this.http.get<SurveyDefinition>(`${this.base}/survey-form/definition`);
   }
 
-  getForm(formId = 'P01', deptCode = ''): Observable<SurveyFormResponse> {
+  getForm(formId = 'P01', deptCode = '', period = ''): Observable<SurveyFormResponse> {
     let params = new HttpParams().set('form_id', formId);
     if (deptCode) {
       params = params.set('dept_code', deptCode);
+    }
+    if (period) {
+      params = params.set('period', period);
     }
     return this.http.get<SurveyFormResponse>(`${this.base}/survey-form`, { params });
   }

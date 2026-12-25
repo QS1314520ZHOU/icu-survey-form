@@ -30,6 +30,7 @@ export interface SurveyDefinition {
 export interface SurveyFormResponse {
   form_id: string;
   dept_code: string;
+  period?: string;
   values: Record<string, unknown>;
   auto_sources?: Record<string, string>;
   updated_at?: string | null;
@@ -40,6 +41,7 @@ export interface SurveyFormResponse {
 export interface SaveSurveyPayload {
   form_id: string;
   dept_code: string;
+  period: string;
   values: Record<string, unknown>;
   auto_sources?: Record<string, string>;
   updated_by?: string;
@@ -50,6 +52,7 @@ export interface SaveSurveyResponse {
   success?: boolean;
   form_id?: string;
   dept_code?: string;
+  period?: string;
   count?: number;
   filled?: number;
   updated_at?: string;

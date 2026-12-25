@@ -5,7 +5,6 @@ import com.icu.survey.model.SurveyFormResponse;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.ReplaceOptions;
 import org.bson.Document;
-import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -35,21 +34,46 @@ public class SurveyFormService {
     }
 
     public static String docId(String formId, String deptCode) {
+        return docId(formId, deptCode, "");
+    }
+
+    /** 按月存取：_id = form|dept|period。period 为空时兼容旧版无月份文档。 */
+    public static String docId(String formId, String deptCode, String period) {
         String dept = (deptCode == null || deptCode.trim().isEmpty()) ? "all" : deptCode.trim();
         String form = (formId == null || formId.trim().isEmpty()) ? "P01" : formId.trim();
-        return form + "|" + dept;
+        String p = period == null ? "" : period.trim();
+        return p.isEmpty() ? form + "|" + dept : form + "|" + dept + "|" + p;
+    }
+
+    static boolean isValidPeriod(String period) {
+        return period != null && period.trim().matches("\\d{4}-(0[1-9]|1[0-2])");
     }
 
     public SurveyFormResponse load(String formId, String deptCode) {
+        return load(formId, deptCode, "");
+    }
+
+    public SurveyFormResponse load(String formId, String deptCode, String period) {
         String dept = normalizeDept(deptCode);
+        String p = isValidPeriod(period) ? period.trim() : "";
         SurveyFormResponse resp = new SurveyFormResponse();
         resp.setFormId(formId == null || formId.trim().isEmpty() ? "P01" : formId.trim());
         resp.setDeptCode(dept);
+        resp.setPeriod(p);
         resp.setValues(new LinkedHashMap<>());
         resp.setAutoSources(new LinkedHashMap<>());
         try {
-            Bson filter = Filters.eq("_id", docId(resp.getFormId(), dept));
-            Document doc = mongoTemplate.getCollection(COLLECTION).find(filter).first();
+            Document doc = mongoTemplate.getCollection(COLLECTION)
+                    .find(Filters.eq("_id", docId(resp.getFormId(), dept, p))).first();
+            if (doc == null && !p.isEmpty()) {
+                // 旧版无月份文档：仅当其保存月份与所查月份一致时才作为该月数据读出，
+                // 避免切月份时把上个月填报串过来；下次保存即落为按月文档。
+                Document legacy = mongoTemplate.getCollection(COLLECTION)
+                        .find(Filters.eq("_id", docId(resp.getFormId(), dept))).first();
+                if (legacy != null && p.equals(monthOf(legacy.get("updated_at")))) {
+                    doc = legacy;
+                }
+            }
             if (doc != null) {
                 resp.setValues(toMap(doc.get("values")));
                 resp.setAutoSources(toStringMap(doc.get("auto_sources")));
@@ -79,6 +103,10 @@ public class SurveyFormService {
         String formId = payload.getFormId() == null || payload.getFormId().trim().isEmpty()
                 ? "P01" : payload.getFormId().trim();
         String dept = normalizeDept(payload.getDeptCode());
+        String period = payload.getPeriod() == null ? "" : payload.getPeriod().trim();
+        if (!period.isEmpty() && !isValidPeriod(period)) {
+            throw new IllegalArgumentException("period 须为 YYYY-MM 格式");
+        }
 
         Document valuesDoc = new Document();
         for (Map.Entry<String, Object> entry : payload.getValues().entrySet()) {
@@ -100,9 +128,10 @@ public class SurveyFormService {
 
         Instant now = Instant.now();
         Document doc = new Document();
-        doc.put("_id", docId(formId, dept));
+        doc.put("_id", docId(formId, dept, period));
         doc.put("form_id", formId);
         doc.put("dept_code", dept);
+        doc.put("period", period);
         doc.put("values", valuesDoc);
         doc.put("auto_sources", sourcesDoc);
         doc.put("updated_by", payload.getUpdatedBy() == null ? "" : payload.getUpdatedBy().trim());
@@ -135,6 +164,7 @@ public class SurveyFormService {
         result.put("success", true);
         result.put("form_id", formId);
         result.put("dept_code", dept);
+        result.put("period", period);
         result.put("count", valuesDoc.size());
         result.put("filled", filled);
         result.put("updated_at", now.toString());
@@ -157,6 +187,19 @@ public class SurveyFormService {
             ((Map<String, Object>) raw).forEach((k, v) -> out.put(k, v == null ? "" : String.valueOf(v)));
         }
         return out;
+    }
+
+    private String monthOf(Object updatedAt) {
+        Instant instant = null;
+        if (updatedAt instanceof Date) {
+            instant = ((Date) updatedAt).toInstant();
+        } else if (updatedAt instanceof Instant) {
+            instant = (Instant) updatedAt;
+        }
+        if (instant == null) {
+            return "";
+        }
+        return java.time.YearMonth.from(instant.atZone(java.time.ZoneId.systemDefault())).toString();
     }
 
     private String normalizeDept(String deptCode) {

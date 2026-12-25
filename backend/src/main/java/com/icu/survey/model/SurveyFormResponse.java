@@ -15,6 +15,8 @@ public class SurveyFormResponse {
     @JsonProperty("dept_code")
     private String deptCode;
 
+    private String period;
+
     private Map<String, Object> values;
 
     @JsonProperty("auto_sources")
@@ -43,6 +45,14 @@ public class SurveyFormResponse {
 
     public void setDeptCode(String deptCode) {
         this.deptCode = deptCode;
+    }
+
+    public String getPeriod() {
+        return period;
+    }
+
+    public void setPeriod(String period) {
+        this.period = period;
     }
 
     public Map<String, Object> getValues() {

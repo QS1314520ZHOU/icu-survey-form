@@ -68,6 +68,7 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly searchQuery = signal('');
   readonly filterMode = signal<'all' | 'missing' | 'auto'>('all');
   readonly showSkipped = signal(false);
+  readonly dirty = signal(false);
   readonly toastMsg = signal('');
   readonly toastOk = signal(true);
 
@@ -182,6 +183,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   setValue(code: string, v: string | number | null): void {
+    this.dirty.set(true);
     const next = v === null || v === undefined ? '' : String(v);
     this.values.update((map) => {
       const cur = map[code] ?? { value: '', autoFilled: false, autoSource: '' };
@@ -250,6 +252,7 @@ export class AppComponent implements OnInit, OnDestroy {
         .saveForm({
           form_id: this.meta().formId,
           dept_code: this.deptCode(),
+          period: this.period(),
           values,
           auto_sources: autoSources,
         })
@@ -263,7 +266,8 @@ export class AppComponent implements OnInit, OnDestroy {
           ? String(res.updated_at).replace('T', ' ').slice(0, 19)
           : new Date().toLocaleString('zh-CN')
       );
-      this.showToast('已保存');
+      this.dirty.set(false);
+      this.showToast(`已保存 ${this.period()}`);
     } catch {
       this.showToast('保存失败', false);
     } finally {
@@ -286,6 +290,7 @@ export class AppComponent implements OnInit, OnDestroy {
       version: 1,
       form_id: this.meta().formId,
       form_name: this.meta().formName,
+      period: this.period(),
       exported_at: new Date().toISOString(),
       values,
       auto_sources: autoSources,
@@ -319,6 +324,7 @@ export class AppComponent implements OnInit, OnDestroy {
         if (data?.auto_sources) {
           this.applyAutoSources(data.auto_sources as Record<string, string>);
         }
+        this.dirty.set(true);
         this.showToast('已导入');
       } catch {
         this.showToast('导入失败', false);
@@ -327,8 +333,43 @@ export class AppComponent implements OnInit, OnDestroy {
     reader.readAsText(file);
   }
 
-  onPeriodChange(): void {
-    void this.runAutofill(false);
+  /** 左右切换月份；不允许切到未来月份 */
+  shiftMonth(delta: number): void {
+    const [y, m] = this.period().split('-').map(Number);
+    if (!y || !m) return;
+    const d = new Date(y, m - 1 + delta, 1);
+    const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    if (next > this.defaultPeriod()) return;
+    if (!this.confirmLeave()) return;
+    this.period.set(next);
+    void this.reloadForPeriod();
+  }
+
+  readonly canShiftNext = computed(() => this.period() < this.defaultPeriod());
+
+  onPeriodInput(next: string): void {
+    if (!next || next === this.period()) return;
+    if (!this.confirmLeave()) return;
+    this.period.set(next);
+    void this.reloadForPeriod();
+  }
+
+  private confirmLeave(): boolean {
+    return !this.dirty()
+      || window.confirm('当前月份有未保存的修改，切换月份将放弃这些修改，继续？');
+  }
+
+  /** 切月：先读该月已保存填报，再自动填充，避免串月 */
+  private async reloadForPeriod(): Promise<void> {
+    const gen = ++this.bootGen;
+    this.initValues(this.sections());
+    this.lastSavedAt.set('');
+    this.autofillCount.set(0);
+    this.dirty.set(false);
+    await this.loadFromBackend(gen);
+    if (gen !== this.bootGen) return;
+    await this.runAutofill(false);
+    this.dirty.set(false);
   }
 
   trackField(_i: number, f: SurveyField): string {
@@ -450,7 +491,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private async loadFromBackend(myGen: number): Promise<void> {
     try {
-      const res = await this.api.getForm(this.meta().formId, this.deptCode()).toPromise();
+      const res = await this.api.getForm(this.meta().formId, this.deptCode(), this.period()).toPromise();
       if (myGen !== undefined && myGen !== this.bootGen) return;
       if (res?.values) this.applyValues(res.values);
       if (res?.auto_sources) this.applyAutoSources(res.auto_sources);

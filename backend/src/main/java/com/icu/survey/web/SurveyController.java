@@ -48,12 +48,17 @@ public class SurveyController {
         return definitionService.load();
     }
 
-    /** 读取填报数据：GET /api/survey-form?form_id=P01&dept_code=all */
+    /** 读取填报数据：GET /api/survey-form?form_id=P01&dept_code=all&period=YYYY-MM（按月存取） */
     @GetMapping("/survey-form")
     public SurveyFormResponse getSurveyForm(
             @RequestParam(name = "form_id", defaultValue = "P01") String formId,
-            @RequestParam(name = "dept_code", defaultValue = "all") String deptCode) {
-        return formService.load(formId, deptCode);
+            @RequestParam(name = "dept_code", defaultValue = "all") String deptCode,
+            @RequestParam(name = "period", required = false) String period) {
+        String p = period == null ? "" : period.trim();
+        if (!p.isEmpty() && !PERIOD.matcher(p).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period 须为 YYYY-MM 格式");
+        }
+        return formService.load(formId, deptCode, p);
     }
 
     /** 保存填报：POST /api/survey-form */

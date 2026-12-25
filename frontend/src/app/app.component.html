@@ -2,14 +2,24 @@
   <div class="head-row">
     <h1>{{ meta().formName }}</h1>
     <div class="actions">
-      <label>月份
+      <span class="month-switch">
+        <button type="button" class="month-btn" aria-label="上个月" (click)="shiftMonth(-1)">‹</button>
         <input
           type="month"
           aria-label="填报月份"
           [ngModel]="period()"
-          (ngModelChange)="period.set($event); onPeriodChange()"
+          (ngModelChange)="onPeriodInput($event)"
         />
-      </label>
+        <button
+          type="button"
+          class="month-btn"
+          aria-label="下个月"
+          [disabled]="!canShiftNext()"
+          (click)="shiftMonth(1)"
+        >
+          ›
+        </button>
+      </span>
       <button type="button" [disabled]="autofilling()" (click)="runAutofill(true)">
         {{ autofilling() ? '填充中…' : '自动填充' }}
       </button>
@@ -23,7 +33,7 @@
         (change)="importJson($event)"
       />
       <button type="button" class="primary" [disabled]="saving()" (click)="save()">
-        {{ saving() ? '保存中…' : '保存' }}
+        {{ saving() ? '保存中…' : dirty() ? '保存 *' : '保存' }}
       </button>
     </div>
   </div>

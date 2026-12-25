@@ -47,8 +47,8 @@ icu-survey-form/
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/survey-form?form_id=P01&dept_code=all` | 读取填报 |
-| POST | `/api/survey-form` | 保存（`_id = form_id\|dept_code` upsert） |
+| GET | `/api/survey-form?form_id=P01&dept_code=all&period=YYYY-MM` | 读取该月填报（按月存取） |
+| POST | `/api/survey-form` | 保存（`_id = form_id\|dept_code\|period` upsert，按月一份） |
 | GET | `/api/survey-form/autofill?period=YYYY-MM&icu_unit=all&nocache=` | 自动填充 |
 | GET | `/api/survey-form/definition` | 字段定义 |
 
@@ -72,6 +72,7 @@ icu-survey-form/
 {
   "form_id": "P01",
   "dept_code": "all",
+  "period": "2026-12",
   "values": { "P01.S1.I001": "是" },
   "auto_sources": {},
   "updated_by": "张三"
