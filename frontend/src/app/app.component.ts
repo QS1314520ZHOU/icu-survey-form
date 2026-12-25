@@ -401,7 +401,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.detailLoading.set(true);
     try {
       const res = await this.api
-        .getIndicatorDetail(indicator, this.period(), this.deptCode())
+        .getIndicatorDetail(indicator, this.period(), this.deptCode(), this.detailPart())
         .toPromise();
       if (!res) return;
       this.detail.set(res);

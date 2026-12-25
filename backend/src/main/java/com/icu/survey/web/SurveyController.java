@@ -107,10 +107,11 @@ public class SurveyController {
     public Map<String, Object> indicatorDetail(
             @PathVariable String code,
             @RequestParam(name = "period", required = false) String period,
-            @RequestParam(name = "dept_code", defaultValue = "all") String deptCode) {
+            @RequestParam(name = "dept_code", defaultValue = "all") String deptCode,
+            @RequestParam(name = "part", defaultValue = "denominator") String part) {
         String p = validPeriodOrCurrent(period);
         try {
-            return indicatorDetailService.detail(code, p, deptCode);
+            return indicatorDetailService.detail(code, p, deptCode, part);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }

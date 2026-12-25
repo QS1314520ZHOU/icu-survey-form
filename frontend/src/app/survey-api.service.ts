@@ -30,8 +30,16 @@ export class SurveyApiService {
     return this.http.get<SurveyFormResponse>(`${this.base}/survey-form`, { params });
   }
 
-  getIndicatorDetail(code: string, period: string, deptCode: string): Observable<IndicatorDetail> {
-    const params = new HttpParams().set('period', period).set('dept_code', deptCode);
+  getIndicatorDetail(
+    code: string,
+    period: string,
+    deptCode: string,
+    part: string
+  ): Observable<IndicatorDetail> {
+    const params = new HttpParams()
+      .set('period', period)
+      .set('dept_code', deptCode)
+      .set('part', part);
     return this.http.get<IndicatorDetail>(
       `${this.base}/survey-form/indicator/${encodeURIComponent(code)}/detail`,
       { params }

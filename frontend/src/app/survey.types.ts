@@ -103,6 +103,7 @@ export interface IndicatorDetail {
   summary: { numerator: number | null; denominator: number | null; value: number | null };
   patients: IndicatorPatient[];
   patient_source_configured: boolean;
+  patient_list_needed: boolean;
   note?: string;
   snapshot: {
     algorithm_version: number;

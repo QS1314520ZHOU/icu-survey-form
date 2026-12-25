@@ -234,9 +234,9 @@
   <aside *ngIf="detailField() as df" class="drawer" aria-label="指标明细">
     <div class="drawer-head">
       <div>
-        <div class="drawer-title">{{ detail()?.name || df.name }}</div>
+        <div class="drawer-title">{{ df.name }}</div>
         <div class="drawer-sub">
-          {{ df.name }} · {{ detailPart() === 'numerator' ? '分子' : '分母' }} · {{ period() }}
+          <ng-container *ngIf="detail()?.name as iname">{{ iname }} · </ng-container>{{ detailPart() === 'numerator' ? '分子' : '分母' }} · {{ period() }}
         </div>
       </div>
       <button type="button" class="drawer-close" aria-label="关闭" (click)="closeDetail()">×</button>
@@ -275,9 +275,9 @@
         </button>
       </div>
 
-      <div class="drawer-sec">
-        <h3>病人清单 <span class="ver">{{ d.patients.length }} 人</span></h3>
-        <p *ngIf="!d.patient_source_configured" class="drawer-note">{{ d.note }}</p>
+      <div class="drawer-sec" *ngIf="d.patient_list_needed">
+        <h3 *ngIf="d.patients.length > 0">病人清单 <span class="ver">{{ d.patients.length }} 人</span></h3>
+        <p *ngIf="d.patients.length === 0" class="drawer-note">{{ d.note || (d.patient_source_configured ? '本期无命中病例。' : '暂未接入患者明细，当前仅显示分子/分母汇总结果。') }}</p>
         <table *ngIf="d.patients.length > 0" class="patient-table">
           <thead>
             <tr><th>纳入</th><th>床号</th><th>姓名</th><th>住院号</th><th>命中原因</th><th>排除原因</th></tr>
@@ -309,7 +309,7 @@
         </table>
       </div>
 
-      <div class="drawer-foot">
+      <div class="drawer-foot" *ngIf="d.patients.length > 0">
         <span>确认纳入 <b>{{ includedCount() }}</b> 人</span>
         <button
           type="button"
