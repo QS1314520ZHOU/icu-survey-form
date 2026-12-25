@@ -143,23 +143,27 @@ button.primary:hover:not(:disabled) { background: var(--blue-deep); color: #fff;
   border-radius: 0 0 7px 7px; overflow: hidden;
 }
 .field {
-  display: grid; grid-template-columns: minmax(0, 1fr) 144px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 186px;
   align-items: center; column-gap: 20px;
-  padding: 10px 16px; border-bottom: 1px solid #e8eff9;
+  padding: 8px 16px; border-bottom: 1px solid #e8eff9;
   scroll-margin-top: 24px;
 }
 .field.alt { background: var(--row-alt); }
 .field .name { line-height: 1.5; }
 .field input[type="number"], .field input[type="text"] {
-  width: 144px; height: 32px; font-size: 13.5px; font-weight: 600;
+  width: 150px; height: 30px; font-size: 13px; font-weight: 500;
   text-align: right; font-variant-numeric: tabular-nums;
+  border-radius: 3px; border-color: #c3d2e6; padding: 4px 10px;
 }
+.field input[type="number"]::-webkit-outer-spin-button,
+.field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.field input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .field input.text-input { text-align: left; font-weight: normal; font-size: 13px; }
 .field input.auto, .field textarea.auto {
-  color: var(--blue-deep); background: #eef4fe; border-color: #b9d2f5;
+  color: var(--blue-deep); background: #f2f7fe; border-color: #c9dbfa;
 }
 .field input.missing, .field textarea.missing {
-  background: #fffaf0; border-color: #e6d3a3;
+  background: #fffdf5; border-color: #e3d5ae;
 }
 .field.stack { display: block; }
 .field.wide { grid-column: 1 / -1; }
@@ -201,7 +205,7 @@ button.primary:hover:not(:disabled) { background: var(--blue-deep); color: #fff;
 
 /* 数值格 + 明细入口 */
 .num-cell { display: flex; gap: 2px; align-items: center; }
-.num-cell input[type="number"] { flex: 1; min-width: 0; width: auto; }
+.num-cell input[type="number"] { flex: none; width: 150px; }
 .detail-btn {
   height: auto; padding: 2px 4px; flex: none;
   color: #8aa3c2; border: 0; background: transparent; font-size: 12px;
