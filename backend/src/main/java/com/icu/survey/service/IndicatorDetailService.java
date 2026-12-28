@@ -57,7 +57,8 @@ public class IndicatorDetailService {
         out.put("period", period);
         out.put("dept_code", dept);
         out.put("params", paramViews(def));
-        out.put("algorithm", loadAlgorithm(def));
+        Map<String, Object> algorithm = loadAlgorithm(def);
+        out.put("algorithm", algorithm);
 
         Map<String, Object> summary = summaryRepository.loadIndicators(period, dept).get(indicator);
         Map<String, Object> summaryView = new LinkedHashMap<>();
@@ -70,7 +71,7 @@ public class IndicatorDetailService {
         boolean configured = true;
         String note = null;
         try {
-            patients = loadPatients(indicator, part, period);
+            patients = loadPatients(indicator, part, period, apacheThreshold(algorithm));
             if (patients == null) {
                 patients = new ArrayList<>();
                 note = "该指标的病人清单暂未实现，目前支持「同期ICU收治」清单。";
@@ -189,7 +190,7 @@ public class IndicatorDetailService {
      *
      * @return 病人列表（每行 id/name/bed/visit_no/hit_reason）；null = 该指标清单逻辑暂未实现
      */
-    private List<Map<String, Object>> loadPatients(String indicator, String part, String period) {
+    private List<Map<String, Object>> loadPatients(String indicator, String part, String period, double apacheThreshold) {
         if (!"ICU-04".equals(indicator)) {
             return null;
         }
@@ -213,7 +214,7 @@ public class IndicatorDetailService {
 
         List<Document> cohort = stays;
         if ("numerator".equals(part)) {
-            cohort = apacheHighPatients(stays, start, end);
+            cohort = apacheHighPatients(stays, start, end, apacheThreshold);
         }
 
         // 人数口径：按 mrn 去重，一人一行
@@ -237,8 +238,8 @@ public class IndicatorDetailService {
         return new ArrayList<>(dedup.values());
     }
 
-    /** 分子：分母队列中期内首次 APACHEⅡ ≥ 15 的患者（score 表），返回其在科记录 */
-    private List<Document> apacheHighPatients(List<Document> stays, Date start, Date end) {
+    /** 分子：分母队列中期内首次 APACHEⅡ 达到算法阈值（默认 15，可在抽屉改）的患者（score 表），返回其在科记录 */
+    private List<Document> apacheHighPatients(List<Document> stays, Date start, Date end, double apacheThreshold) {
         List<String> pids = new ArrayList<>();
         Map<String, Document> byPid = new LinkedHashMap<>();
         for (Document d : stays) {
@@ -255,7 +256,7 @@ public class IndicatorDetailService {
         pipeline.add(new Document("$group", new Document("_id", "$pid")
                 .append("total", new Document("$first", "$total"))
                 .append("score_time", new Document("$first", "$time"))));
-        pipeline.add(new Document("$match", new Document("total", new Document("$gte", 15))));
+        pipeline.add(new Document("$match", new Document("total", new Document("$gte", apacheThreshold))));
 
         List<Document> out = new ArrayList<>();
         try (com.mongodb.client.MongoCursor<Document> cursor =
@@ -303,6 +304,18 @@ public class IndicatorDetailService {
             return ((org.bson.types.ObjectId) v).toHexString();
         }
         return String.valueOf(v);
+    }
+
+    /** 算法参数里的 APACHEⅡ 阈值；缺失或非数值时回退默认 15，清单查询必须与抽屉所改参数一致 */
+    public static double apacheThreshold(Map<String, Object> algorithm) {
+        if (algorithm != null && algorithm.get("params") instanceof Map) {
+            Object v = ((Map<?, ?>) algorithm.get("params")).get("apacheThreshold");
+            Double num = SurveyAutofillService.asNumber(v);
+            if (num != null) {
+                return num;
+            }
+        }
+        return 15;
     }
 
     private Map<String, Object> loadAlgorithm(Definition def) {

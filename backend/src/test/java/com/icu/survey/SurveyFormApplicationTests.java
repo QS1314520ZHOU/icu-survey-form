@@ -1,6 +1,7 @@
 package com.icu.survey;
 
 import com.icu.survey.service.FormDefinitionService;
+import com.icu.survey.service.IndicatorDetailService;
 import com.icu.survey.service.IndicatorSummaryRepository;
 import com.icu.survey.service.SurveyAutofillService;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,16 @@ class SurveyFormApplicationTests {
         if (!"all".equals(key)) {
             assertThat(key).contains(",");
         }
+    }
+
+    @Test
+    void apacheThresholdFollowsSavedAlgorithmParam() {
+        // 抽屉改过的阈值必须进清单查询，不能写死 15
+        assertThat(IndicatorDetailService.apacheThreshold(
+                java.util.Map.of("params", java.util.Map.of("apacheThreshold", 20)))).isEqualTo(20.0);
+        assertThat(IndicatorDetailService.apacheThreshold(
+                java.util.Map.of("params", java.util.Map.of()))).isEqualTo(15.0);
+        assertThat(IndicatorDetailService.apacheThreshold(null)).isEqualTo(15.0);
     }
 
     @Test
