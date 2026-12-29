@@ -32,9 +32,6 @@ interface HostMessage {
   token?: unknown;
 }
 
-/** 与原看板 App.vue 一致：联调用 *，正式部署改为宿主 origin */
-const PRINT_ORIGIN = '*';
-
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -55,21 +52,18 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly values = signal<Record<string, FieldState>>({});
   readonly period = signal<string>(this.defaultPeriod());
   readonly deptCode = signal<string>('all');
-  readonly deptName = signal<string>('');
-  readonly deptLabel = computed(() => {
-    const code = this.deptCode();
-    if (!code || code === 'all') return '全部 ICU';
-    return this.deptName() || code;
-  });
   readonly autofilling = signal(false);
   readonly saving = signal(false);
-  readonly autofillCount = signal(0);
   readonly lastSavedAt = signal('');
   readonly activeSection = signal('S2');
   readonly searchQuery = signal('');
   readonly filterMode = signal<'all' | 'missing' | 'auto'>('all');
   readonly showSkipped = signal(false);
   readonly dirty = signal(false);
+  readonly loadError = signal(false);
+  readonly fieldNotes = signal<Record<string, string>>({});
+  readonly fieldIndicators = signal<Record<string, { indicator: string; part: string }>>({});
+  readonly snapshotStale = signal(false);
 
   // 指标明细抽屉
   readonly detailField = signal<SurveyField | null>(null);
@@ -83,7 +77,6 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly toastOk = signal(true);
 
   readonly progress = computed<ProgressInfo>(() => this.calcProgress());
-  readonly totalFields = computed(() => this.progress().total);
   readonly missingCount = computed(() => this.progress().total - this.progress().filled);
   readonly autoCount = computed(() => {
     const map = this.values();
@@ -94,9 +87,6 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly mainSections = computed(() => this.sections().filter((s) => s.id !== 'S1'));
   readonly visibleCount = computed(() =>
     this.mainSections().reduce((sum, s) => sum + this.visibleFields(s).length, 0)
-  );
-  readonly isFiltering = computed(
-    () => this.searchQuery().trim() !== '' || this.filterMode() !== 'all'
   );
 
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -147,15 +137,6 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.values()[code]?.autoSource || '';
   }
 
-  sectionPercent(s: SurveySection): number {
-    const total = this.sectionTotal(s);
-    return total ? Math.round((this.sectionFilled(s) / total) * 100) : 0;
-  }
-
-  sectionSkipped(s: SurveySection): number {
-    return s.fields.filter((f) => f.skip).length;
-  }
-
   visibleFields(s: SurveySection): SurveyField[] {
     const q = this.searchQuery().trim().toLowerCase();
     const mode = this.filterMode();
@@ -174,7 +155,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   jumpToFirstMissing(): void {
-    for (const s of this.sections()) {
+    for (const s of this.mainSections()) {
       const target = s.fields.find((f) => !f.skip && !this.isFilled(f.code));
       if (!target) continue;
       this.clearFilters();
@@ -218,6 +199,10 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   async runAutofill(force = false): Promise<number> {
+    if (force && this.dirty()
+      && !window.confirm('自动填充将覆盖当前已填内容（已确认纳入的除外），继续？')) {
+      return 0;
+    }
     this.autofilling.set(true);
     const gen = this.bootGen;
     try {
@@ -232,11 +217,15 @@ export class AppComponent implements OnInit, OnDestroy {
       for (const code of Object.keys(after)) {
         if (String(after[code] ?? '') !== String(before[code] ?? '')) changed += 1;
       }
-      this.autofillCount.set(changed);
-      this.showToast(changed > 0 ? `已填充 ${changed} 项` : '无新增');
+      if (res?.notes) this.fieldNotes.set(res.notes);
+      if (res && res.has_data === false) {
+        this.showToast('本期暂无自动填充数据，请人工填报', false);
+      } else {
+        this.showToast(changed > 0 ? `已填充 ${changed} 项` : '无新增');
+      }
       return changed;
-    } catch {
-      this.showToast('自动填充失败', false);
+    } catch (e) {
+      this.showToast(this.errorDetail(e, '自动填充失败'), false);
       return 0;
     } finally {
       this.autofilling.set(false);
@@ -268,15 +257,11 @@ export class AppComponent implements OnInit, OnDestroy {
         this.showToast(res.error || '保存失败', false);
         return;
       }
-      this.lastSavedAt.set(
-        res?.updated_at
-          ? String(res.updated_at).replace('T', ' ').slice(0, 19)
-          : new Date().toLocaleString('zh-CN')
-      );
+      this.lastSavedAt.set(this.formatLocalTime(res?.updated_at));
       this.dirty.set(false);
       this.showToast(`已保存 ${this.period()}`);
-    } catch {
-      this.showToast('保存失败', false);
+    } catch (e) {
+      this.showToast(this.errorDetail(e, '保存失败'), false);
     } finally {
       this.saving.set(false);
     }
@@ -322,6 +307,14 @@ export class AppComponent implements OnInit, OnDestroy {
     reader.onload = () => {
       try {
         const data = JSON.parse(String(reader.result || ''));
+        if (data?.schema && data.schema !== 'icu-survey-form') {
+          this.showToast('导入失败：不是调查表导出文件', false);
+          return;
+        }
+        if (data?.period && data.period !== this.period()
+          && !window.confirm(`导入文件是 ${data.period} 的填报，当前月份是 ${this.period()}，仍要导入到当前月份？`)) {
+          return;
+        }
         const vals = data?.values || data;
         if (!vals || typeof vals !== 'object') {
           this.showToast('导入失败', false);
@@ -356,6 +349,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
   onPeriodInput(next: string): void {
     if (!next || next === this.period()) return;
+    if (next > this.defaultPeriod()) {
+      this.showToast('不能填报未来月份', false);
+      this.period.set(this.period());
+      return;
+    }
     if (!this.confirmLeave()) return;
     this.period.set(next);
     void this.reloadForPeriod();
@@ -371,7 +369,6 @@ export class AppComponent implements OnInit, OnDestroy {
     const gen = ++this.bootGen;
     this.initValues(this.sections());
     this.lastSavedAt.set('');
-    this.autofillCount.set(0);
     this.dirty.set(false);
     await this.loadFromBackend(gen);
     if (gen !== this.bootGen) return;
@@ -379,18 +376,24 @@ export class AppComponent implements OnInit, OnDestroy {
     this.dirty.set(false);
   }
 
-  /** 自动填充来源形如 indicator:ICU-04:numerator，可打开明细 */
+  /** 明细入口以表单定义的字段-指标映射为准，自动填充无数据时也能打开 */
   indicatorOf(code: string): string | null {
-    const src = this.autoSource(code);
-    const m = src.match(/^indicator:([^:]+):(numerator|denominator)/);
+    const fromDef = this.fieldIndicators()[code]?.indicator;
+    if (fromDef) return fromDef;
+    const m = this.autoSource(code).match(/^indicator:([^:]+):(numerator|denominator)/);
     return m ? m[1] : null;
+  }
+
+  private partOf(code: string): 'numerator' | 'denominator' {
+    const fromDef = this.fieldIndicators()[code]?.part;
+    if (fromDef === 'numerator' || fromDef === 'denominator') return fromDef;
+    return this.autoSource(code).includes(':denominator') ? 'denominator' : 'numerator';
   }
 
   async openDetail(f: SurveyField): Promise<void> {
     const indicator = this.indicatorOf(f.code);
     if (!indicator) return;
-    const part = this.autoSource(f.code).includes(':denominator')
-      ? 'denominator' : 'numerator';
+    const part = this.partOf(f.code);
     this.detailPart.set(part as 'numerator' | 'denominator');
     this.detailField.set(f);
     this.detail.set(null);
@@ -406,17 +409,25 @@ export class AppComponent implements OnInit, OnDestroy {
       if (!res) return;
       this.detail.set(res);
       this.paramEdits.set({ ...res.algorithm.params });
+      const patientIds = new Set(res.patients.map((pt) => pt.id));
+      const stale = !!res.snapshot
+        && res.snapshot.algorithm_version !== res.algorithm.version;
+      this.snapshotStale.set(stale);
       const included = new Set<string>(
-        res.snapshot?.included ?? res.patients.map((pt) => pt.id)
+        (!stale && res.snapshot?.included
+          ? res.snapshot.included.filter((id) => patientIds.has(id))
+          : res.patients.map((pt) => pt.id))
       );
       this.includedIds.set(included);
       const reasons: Record<string, string> = {};
-      for (const ex of res.snapshot?.excluded ?? []) {
-        reasons[ex.id] = ex.reason;
+      if (!stale) {
+        for (const ex of res.snapshot?.excluded ?? []) {
+          if (patientIds.has(ex.id)) reasons[ex.id] = ex.reason;
+        }
       }
       this.excludeReasons.set(reasons);
-    } catch {
-      this.showToast('指标明细加载失败', false);
+    } catch (e) {
+      this.showToast(this.errorDetail(e, '指标明细加载失败'), false);
     } finally {
       this.detailLoading.set(false);
     }
@@ -446,10 +457,12 @@ export class AppComponent implements OnInit, OnDestroy {
     }
     try {
       const res = await this.api.saveIndicatorAlgorithm(d.indicator, params).toPromise();
-      this.showToast(`算法已保存（v${res?.version ?? ''}），已按新条件重新检索`);
+      this.showToast(d.patient_list_implemented
+        ? `算法已保存（v${res?.version ?? ''}），已按新条件重新检索`
+        : `算法已保存（v${res?.version ?? ''}），该指标清单暂未接通，汇总数不变`);
       await this.loadDetail(d.indicator);
-    } catch {
-      this.showToast('算法保存失败', false);
+    } catch (e) {
+      this.showToast(this.errorDetail(e, '算法保存失败'), false);
     }
   }
 
@@ -465,7 +478,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.excludeReasons.update((m) => ({ ...m, [id]: reason }));
   }
 
-  readonly includedCount = computed(() => this.includedIds().size);
+  readonly includedCount = computed(() => {
+    const d = this.detail();
+    if (!d) return this.includedIds().size;
+    return d.patients.filter((pt) => this.includedIds().has(pt.id)).length;
+  });
 
   async confirmDetail(): Promise<void> {
     const d = this.detail();
@@ -483,6 +500,7 @@ export class AppComponent implements OnInit, OnDestroy {
       const res = await this.api.confirmIndicator(d.indicator, {
         period: this.period(),
         dept_code: this.deptCode(),
+        part: this.detailPart(),
         algorithm_version: d.algorithm.version,
         included,
         excluded,
@@ -499,8 +517,8 @@ export class AppComponent implements OnInit, OnDestroy {
       this.dirty.set(true);
       this.showToast(`已确认纳入 ${count} 人，记得保存填报`);
       this.closeDetail();
-    } catch {
-      this.showToast('确认纳入失败', false);
+    } catch (e) {
+      this.showToast(this.errorDetail(e, '确认纳入失败'), false);
     }
   }
 
@@ -516,18 +534,22 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private notifyHostReady(): void {
     try {
-      window.parent.postMessage({ type: 'SmartCareReady' }, PRINT_ORIGIN);
+      // 就绪通知不带任何数据；宿主 origin 未知前只能广播类型，上下文回传见 onHostMessage
+      window.parent.postMessage({ type: 'SmartCareReady' }, '*');
     } catch {
       /* not embedded */
     }
   }
 
   private onHostMessage = (e: MessageEvent): void => {
+    // 只接受宿主父窗口的消息，任意页面嵌入/弹窗不能改科室上下文
+    if (e.source !== window.parent) return;
     const data = e.data as HostMessage | null;
     if (!data || typeof data !== 'object') return;
 
     if (data.type === 'SmartCareReady') {
-      // 宿主就绪 → 回传当前上下文
+      // 宿主就绪 → 只回传给来信的宿主 origin，不广播患者上下文
+      if (!e.origin || e.origin === 'null') return;
       try {
         window.parent.postMessage(
           {
@@ -536,7 +558,7 @@ export class AppComponent implements OnInit, OnDestroy {
             patient: this.hostPatient || {},
             token: null,
           },
-          PRINT_ORIGIN
+          e.origin
         );
       } catch {
         /* ignore */
@@ -554,10 +576,10 @@ export class AppComponent implements OnInit, OnDestroy {
   private applyDeptFromHost(patient: SmartCarePatient): void {
     const code = String(patient.deptCode || patient.deptCode2 || '');
     if (!code) return;
-    const name = String(patient.deptName || patient.deptName2 || patient.dept || '');
     const prev = this.deptCode();
+    if (prev === code) return;
+    if (!this.confirmLeave()) return;
     this.deptCode.set(code);
-    this.deptName.set(name);
     try {
       const u = new URL(window.location.href);
       if (u.searchParams.get('deptCode') !== code) {
@@ -567,18 +589,15 @@ export class AppComponent implements OnInit, OnDestroy {
     } catch {
       /* ignore */
     }
-    if (prev !== code) {
-      void this.reloadForDept();
-    }
+    void this.reloadForDept();
   }
 
   private applyUrlDept(): void {
     if (this.deptCode() && this.deptCode() !== 'all') return;
     try {
       const fromUrl = new URLSearchParams(window.location.search).get('deptCode');
-      if (fromUrl) {
+      if (fromUrl && /^[A-Za-z0-9_-]{1,64}$/.test(fromUrl)) {
         this.deptCode.set(fromUrl);
-        this.deptName.set('');
       }
     } catch {
       /* ignore */
@@ -611,9 +630,13 @@ export class AppComponent implements OnInit, OnDestroy {
         source: def.meta?.source || 'NCIS 填报导出',
       });
       this.sections.set(def.sections || []);
+      this.fieldIndicators.set(def.field_indicators || {});
+      this.loadError.set(false);
       this.initValues(def.sections || []);
     } catch {
-      /* definition down */
+      this.loadError.set(true);
+      this.showToast('表单加载失败，请重试', false);
+      return;
     }
     if (gen !== this.bootGen) return;
     await this.loadFromBackend(gen);
@@ -621,14 +644,23 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.runAutofill(false);
   }
 
+  retryBoot(): void {
+    this.booted = false;
+    this.loadError.set(false);
+    void this.boot();
+  }
+
   private async loadFromBackend(myGen: number): Promise<void> {
     try {
       const res = await this.api.getForm(this.meta().formId, this.deptCode(), this.period()).toPromise();
       if (myGen !== undefined && myGen !== this.bootGen) return;
+      if (res && res.db_ready === false) {
+        this.showToast('数据库暂不可用，已保存填报未能读出，请勿直接保存覆盖', false);
+      }
       if (res?.values) this.applyValues(res.values);
       if (res?.auto_sources) this.applyAutoSources(res.auto_sources);
       if (res?.updated_at) {
-        this.lastSavedAt.set(String(res.updated_at).replace('T', ' ').slice(0, 19));
+        this.lastSavedAt.set(this.formatLocalTime(res.updated_at));
       }
     } catch {
       /* keep blank */
@@ -641,7 +673,6 @@ export class AppComponent implements OnInit, OnDestroy {
     const sections = this.sections();
     this.initValues(sections);
     this.lastSavedAt.set('');
-    this.autofillCount.set(0);
     await this.boot();
   }
 
@@ -708,6 +739,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.values.update((map) => {
       const next: Record<string, FieldState> = { ...map };
       for (const code of Object.keys(next)) {
+        // 已确认纳入的人数是人工确认结果，自动填充不得覆盖
+        if (next[code].autoSource.endsWith(':confirmed')) continue;
         if (!(code in nextValues)) continue;
         const raw = nextValues[code];
         if (raw === null || raw === undefined || String(raw).trim() === '') continue;
@@ -730,6 +763,7 @@ export class AppComponent implements OnInit, OnDestroy {
       }
       if (overwrite) {
         for (const code of Object.keys(next)) {
+          if (next[code].autoSource.endsWith(':confirmed')) continue;
           if (!(code in nextValues) && next[code].autoFilled) {
             next[code] = { value: '', autoFilled: false, autoSource: '' };
           }
@@ -774,6 +808,30 @@ export class AppComponent implements OnInit, OnDestroy {
   private defaultPeriod(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  /** 后端时间是 UTC 的 ISO 串，显示时转本地时间，不直出原始串 */
+  private formatLocalTime(raw: unknown): string {
+    const d = raw ? new Date(String(raw)) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('zh-CN', { hour12: false });
+  }
+
+  fieldNote(code: string): string {
+    return this.fieldNotes()[code] || '';
+  }
+
+  /** 输入框悬停提示只说人话，不露 indicator:ICU-xx:numerator 这类技术标识 */
+  autoTitle(code: string): string {
+    if (this.autoSource(code).endsWith(':confirmed')) return '已确认纳入人数';
+    if (this.isAutoFilled(code)) return '自动填充';
+    return this.fieldNote(code);
+  }
+
+  /** 后端错误 detail 是人话校验信息，直接展示；无 detail 时用兜底文案 */
+  private errorDetail(e: unknown, fallback: string): string {
+    const detail = (e as { error?: { detail?: unknown } })?.error?.detail;
+    return typeof detail === 'string' && detail ? detail : fallback;
   }
 
   private showToast(msg: string, ok = true): void {

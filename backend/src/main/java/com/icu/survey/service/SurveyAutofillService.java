@@ -1,5 +1,6 @@
 package com.icu.survey.service;
 
+import com.icu.survey.config.SurveyCacheConfig;
 import com.icu.survey.model.AutofillResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,10 +31,14 @@ public class SurveyAutofillService {
     public static final Map<String, String> STATIC_NOTES = buildStaticNotes();
 
     private final IndicatorSummaryRepository repository;
+    private final long cacheTtlSeconds;
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
 
-    public SurveyAutofillService(IndicatorSummaryRepository repository) {
+    public SurveyAutofillService(IndicatorSummaryRepository repository,
+                                 SurveyCacheConfig.SurveyCacheProperties properties) {
         this.repository = repository;
+        long ttl = properties == null ? 300 : properties.getAutofillCacheTtlSeconds();
+        this.cacheTtlSeconds = ttl > 0 ? ttl : 300;
     }
 
     public AutofillResult autofill(String period, String icuUnit, boolean nocache) {
@@ -64,7 +69,7 @@ public class SurveyAutofillService {
             }
             Object raw = row.get(ref.part);
             Double num = asNumber(raw);
-            if (num != null) {
+            if (num != null && num >= 0) {
                 put(values, sources, code, num,
                         "indicator:" + ref.indicatorCode + ":" + ref.part);
             }
@@ -77,6 +82,16 @@ public class SurveyAutofillService {
 
         boolean hasData = !indicators.isEmpty();
         Map<String, String> notes = new LinkedHashMap<>(STATIC_NOTES);
+        // ICU-05 严格分项不全（历史预聚合未按严格分母重建）：不填数，明示原因
+        boolean icu05StrictUnavailable = indicators.values().stream()
+                .anyMatch(r -> Boolean.TRUE.equals(r.get("strict_unavailable")));
+        if (icu05StrictUnavailable) {
+            String msg = "感染性休克集束化汇总尚未按严格分母重建（待复核病例未排除），暂不自动填，请人工填报或先重建预聚合";
+            notes.put("P01.S2.I008", msg);
+            notes.put("P01.S2.I009", msg);
+            notes.put("P01.S2.I010", msg);
+            notes.put("P01.S2.I011", msg);
+        }
         // 仅汇总、无明细拆分的字段
         notes.putIfAbsent("P01.S2.I016", "微生物/G·GM 拆分需明细，汇总表仅有 ICU-06 总送检，未自动填");
         notes.putIfAbsent("P01.S2.I017", "微生物/G·GM 拆分需明细，汇总表仅有 ICU-06 总送检，未自动填");
@@ -93,13 +108,12 @@ public class SurveyAutofillService {
         result.setPeriod(period);
         result.setIcuUnit(unit);
         result.setHasData(hasData);
-        result.setReportHasData(hasData);
         result.setValues(values);
         result.setSources(sources);
         result.setNotes(notes);
         result.setCached(false);
 
-        cache.put(cacheKey, new CacheEntry(result, System.currentTimeMillis()));
+        cache.put(cacheKey, new CacheEntry(result, System.currentTimeMillis(), cacheTtlSeconds));
         pruneCache();
         return result;
     }
@@ -144,18 +158,21 @@ public class SurveyAutofillService {
         if (v == null || v instanceof Boolean) {
             return null;
         }
+        double num;
         if (v instanceof Number) {
-            return ((Number) v).doubleValue();
-        }
-        try {
-            String s = String.valueOf(v).trim();
-            if (s.isEmpty()) {
+            num = ((Number) v).doubleValue();
+        } else {
+            try {
+                String s = String.valueOf(v).trim();
+                if (s.isEmpty()) {
+                    return null;
+                }
+                num = Double.parseDouble(s);
+            } catch (NumberFormatException e) {
                 return null;
             }
-            return Double.parseDouble(s);
-        } catch (NumberFormatException e) {
-            return null;
         }
+        return Double.isFinite(num) ? num : null;
     }
 
     private AutofillResult copyResult(AutofillResult src) {
@@ -163,7 +180,6 @@ public class SurveyAutofillService {
         r.setPeriod(src.getPeriod());
         r.setIcuUnit(src.getIcuUnit());
         r.setHasData(src.isHasData());
-        r.setReportHasData(src.isReportHasData());
         r.setCached(true);
         r.setValues(src.getValues() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(src.getValues()));
         r.setSources(src.getSources() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(src.getSources()));
@@ -218,10 +234,10 @@ public class SurveyAutofillService {
         m.put("P01.S2.I061", IndicatorRef.of("ICU-17", "numerator"));   // 血流感染新发
         m.put("P01.S2.I062", IndicatorRef.of("ICU-17", "denominator")); // 导管天数
 
-        // S4 ARDS
-        m.put("P01.S4.I001", IndicatorRef.of("ICU-08", "denominator")); // ARDS 总人数
-        m.put("P01.S4.I034", IndicatorRef.of("ICU-08", "denominator")); // 中重度应俯卧位
-        m.put("P01.S4.I037", IndicatorRef.of("ICU-08", "numerator"));   // 俯卧位通气人数
+        // S4 ARDS：仅中重度分母与 ICU-08 同口径。
+        // P01.S4.I001（ARDS 人群指标=全部 ARDS）与 P01.S4.I037（实施俯卧位总人数，含轻度）
+        // 和 ICU-08 中重度分母/分子不是同一口径，不自动填，避免把中重度数冒充总数。
+        m.put("P01.S4.I034", IndicatorRef.of("ICU-08", "denominator")); // 中重度ARDS总人数
         return m;
     }
 
@@ -235,6 +251,8 @@ public class SurveyAutofillService {
         notes.put("P01.S3.I004", "全院年龄分层无系统数据源");
         notes.put("P01.S4.I020", "肺外严重感染等病因需病案/人工核对");
         notes.put("P01.S4.I026", "病原微生物排名无系统排名数据");
+        notes.put("P01.S4.I001", "全部 ARDS 人数与中重度 ARDS 分母口径不同，汇总表无此总数，请人工填报");
+        notes.put("P01.S4.I037", "实施俯卧位总人数（含轻度）与中重度俯卧位分子口径不同，请人工填报");
         return notes;
     }
 
@@ -255,10 +273,12 @@ public class SurveyAutofillService {
     private static final class CacheEntry {
         final AutofillResult result;
         final long createdAt;
+        final long ttlSeconds;
 
-        CacheEntry(AutofillResult result, long createdAt) {
+        CacheEntry(AutofillResult result, long createdAt, long ttlSeconds) {
             this.result = result;
             this.createdAt = createdAt;
+            this.ttlSeconds = ttlSeconds;
         }
 
         boolean isExpired() {
@@ -266,7 +286,7 @@ public class SurveyAutofillService {
         }
 
         boolean isExpiredAt(long now) {
-            return now - createdAt >= Duration.ofSeconds(300).toMillis();
+            return now - createdAt >= Duration.ofSeconds(ttlSeconds).toMillis();
         }
     }
 }

@@ -1,9 +1,10 @@
 $ErrorActionPreference = "Continue"
-$jar = "D:\icu-quality-dashboard\icu-survey-form\backend\target\icu-survey-form-1.0.0.jar"
+$backendDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$jar = Join-Path $backendDir "target\icu-survey-form-1.0.0.jar"
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = "java"
 $psi.Arguments = "-jar `"$jar`""
-$psi.WorkingDirectory = "D:\icu-quality-dashboard\icu-survey-form\backend"
+$psi.WorkingDirectory = $backendDir
 $psi.RedirectStandardOutput = $true
 $psi.RedirectStandardError = $true
 $psi.UseShellExecute = $false

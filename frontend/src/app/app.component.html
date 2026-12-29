@@ -32,6 +32,7 @@
         style="display: none"
         (change)="importJson($event)"
       />
+      <span *ngIf="lastSavedAt()" class="saved-at">上次保存 {{ lastSavedAt() }}</span>
       <button type="button" class="primary" [disabled]="saving()" (click)="save()">
         {{ saving() ? '保存中…' : dirty() ? '保存 *' : '保存' }}
       </button>
@@ -160,7 +161,7 @@
                       type="text"
                       [class.auto]="isAutoFilled(f.code)"
                       [class.missing]="!isFilled(f.code)"
-                      [title]="isAutoFilled(f.code) ? '自动填充来源 ' + autoSource(f.code) : ''"
+                      [title]="autoTitle(f.code)"
                       [attr.aria-label]="f.name"
                       [ngModel]="values()[f.code]?.value || ''"
                       (ngModelChange)="setValue(f.code, $event)"
@@ -176,7 +177,7 @@
                   inputmode="decimal"
                   [class.auto]="isAutoFilled(f.code)"
                   [class.missing]="!isFilled(f.code)"
-                  [title]="isAutoFilled(f.code) ? '自动填充来源 ' + autoSource(f.code) : ''"
+                  [title]="autoTitle(f.code)"
                   [attr.aria-label]="f.name"
                   [ngModel]="values()[f.code]?.value ?? ''"
                   (ngModelChange)="setValue(f.code, $event)"
@@ -196,6 +197,7 @@
                   rows="3"
                   [class.auto]="isAutoFilled(f.code)"
                   [class.missing]="!isFilled(f.code)"
+                  [title]="autoTitle(f.code)"
                   [attr.aria-label]="f.name"
                   [ngModel]="values()[f.code]?.value || ''"
                   (ngModelChange)="setValue(f.code, $event)"
@@ -207,7 +209,7 @@
                   class="text-input"
                   [class.auto]="isAutoFilled(f.code)"
                   [class.missing]="!isFilled(f.code)"
-                  [title]="isAutoFilled(f.code) ? '自动填充来源 ' + autoSource(f.code) : ''"
+                  [title]="autoTitle(f.code)"
                   [attr.aria-label]="f.name"
                   [ngModel]="values()[f.code]?.value || ''"
                   (ngModelChange)="setValue(f.code, $event)"
@@ -223,8 +225,12 @@
         <button type="button" (click)="clearFilters()">清除筛选</button>
       </div>
 
-      <div *ngIf="sections().length === 0" class="empty">
+      <div *ngIf="sections().length === 0 && !loadError()" class="empty">
         <p>正在加载表单…</p>
+      </div>
+      <div *ngIf="loadError()" class="empty">
+        <p>表单加载失败</p>
+        <button type="button" (click)="retryBoot()">重试</button>
       </div>
     </main>
   </div>
@@ -251,8 +257,10 @@
         <p class="drawer-summary">
           分子 <b>{{ d.summary.numerator ?? '—' }}</b> ·
           分母 <b>{{ d.summary.denominator ?? '—' }}</b>
-          <span *ngIf="d.snapshot"> · 已确认纳入 <b>{{ d.snapshot.count }}</b> 人</span>
+          <span *ngIf="d.snapshot && !snapshotStale()"> · 已确认纳入 <b>{{ d.snapshot.count }}</b> 人</span>
         </p>
+        <p *ngIf="snapshotStale()" class="drawer-note">算法已变更，之前的确认纳入已失效，请重新确认。</p>
+        <p *ngIf="d.note && (d.patients.length > 0 || !d.patient_list_needed)" class="drawer-note">{{ d.note }}</p>
       </div>
 
       <div class="drawer-sec" *ngIf="d.params.length > 0">

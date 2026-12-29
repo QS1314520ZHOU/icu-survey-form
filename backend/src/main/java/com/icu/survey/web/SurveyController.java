@@ -8,7 +8,10 @@ import com.icu.survey.service.FormDefinitionService;
 import com.icu.survey.service.IndicatorDetailService;
 import com.icu.survey.service.SurveyAutofillService;
 import com.icu.survey.service.SurveyFormService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +34,7 @@ import java.util.regex.Pattern;
 @RequestMapping("/api")
 public class SurveyController {
 
+    private static final Logger log = LoggerFactory.getLogger(SurveyController.class);
     private static final Pattern PERIOD = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])");
 
     private final SurveyFormService formService;
@@ -60,17 +64,17 @@ public class SurveyController {
             @RequestParam(name = "form_id", defaultValue = "P01") String formId,
             @RequestParam(name = "dept_code", defaultValue = "all") String deptCode,
             @RequestParam(name = "period", required = false) String period) {
-        String p = period == null ? "" : period.trim();
-        if (!p.isEmpty() && !PERIOD.matcher(p).matches()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period 须为 YYYY-MM 格式");
+        try {
+            return formService.load(formId, deptCode, period);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
-        return formService.load(formId, deptCode, p);
     }
 
     /** 保存填报：POST /api/survey-form */
     @PostMapping("/survey-form")
-    public Map<String, Object> saveSurveyForm(@RequestBody SaveSurveyRequest payload) {
-        if (payload.getValues() == null) {
+    public Map<String, Object> saveSurveyForm(@RequestBody(required = false) SaveSurveyRequest payload) {
+        if (payload == null || payload.getValues() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "values 须为对象");
         }
         try {
@@ -78,7 +82,8 @@ public class SurveyController {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+            log.warn("save survey form unavailable: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "保存失败，数据库暂不可用");
         }
     }
 
@@ -88,17 +93,12 @@ public class SurveyController {
             @RequestParam(name = "period", required = false) String period,
             @RequestParam(name = "icu_unit", defaultValue = "all") String icuUnit,
             @RequestParam(name = "nocache", defaultValue = "false") boolean nocache) {
-        String p = (period == null || period.trim().isEmpty())
-                ? LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"))
-                : period.trim();
-        if (!PERIOD.matcher(p).matches()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period 须为 YYYY-MM 格式");
-        }
+        String p = validPeriodOrCurrent(period);
         try {
             return autofillService.autofill(p, icuUnit, nocache);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "自动填充失败: " + e.getMessage());
+            log.warn("autofill failed: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "自动填充失败");
         }
     }
 
@@ -114,6 +114,9 @@ public class SurveyController {
             return indicatorDetailService.detail(code, p, deptCode, part);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            log.warn("indicator detail unavailable: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "指标明细暂不可用");
         }
     }
 
@@ -121,7 +124,10 @@ public class SurveyController {
     @PutMapping("/survey-form/indicator/{code}/algorithm")
     public Map<String, Object> saveIndicatorAlgorithm(
             @PathVariable String code,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody(required = false) Map<String, Object> body) {
+        if (body == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求体不能为空");
+        }
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> params = body.get("params") instanceof Map
@@ -132,7 +138,8 @@ public class SurveyController {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+            log.warn("indicator write unavailable: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "保存失败，数据库暂不可用");
         }
     }
 
@@ -140,7 +147,10 @@ public class SurveyController {
     @PostMapping("/survey-form/indicator/{code}/confirm")
     public Map<String, Object> confirmIndicator(
             @PathVariable String code,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody(required = false) Map<String, Object> body) {
+        if (body == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求体不能为空");
+        }
         try {
             String p = validPeriodOrCurrent(
                     body.get("period") == null ? null : String.valueOf(body.get("period")));
@@ -156,20 +166,26 @@ public class SurveyController {
                     ? (java.util.List<Object>) body.get("excluded") : null;
             String updatedBy = body.get("updated_by") == null
                     ? "" : String.valueOf(body.get("updated_by"));
-            return indicatorDetailService.confirm(code, p, dept, version, included, excluded, updatedBy);
+            String part = body.get("part") == null ? null : String.valueOf(body.get("part"));
+            return indicatorDetailService.confirm(code, p, dept, part, version, included, excluded, updatedBy);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+            log.warn("indicator write unavailable: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "保存失败，数据库暂不可用");
         }
     }
 
     private String validPeriodOrCurrent(String period) {
         String p = (period == null || period.trim().isEmpty())
-                ? LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"))
+                ? LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"))
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM"))
                 : period.trim();
         if (!PERIOD.matcher(p).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period 须为 YYYY-MM 格式");
+        }
+        if (SurveyFormService.isFuturePeriod(p)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "不能填报未来月份");
         }
         return p;
     }
@@ -182,10 +198,19 @@ public class SurveyController {
         return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("detail", "请求格式不合法");
+        body.put("status", 400);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleOther(Exception ex) {
+        log.error("unhandled error", ex);
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("detail", ex.getMessage() == null ? "internal error" : ex.getMessage());
+        body.put("detail", "服务内部错误");
         body.put("status", 500);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }

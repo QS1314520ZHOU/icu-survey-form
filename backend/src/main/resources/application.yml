@@ -14,9 +14,6 @@ mongo:
   username: ""
   password: ""
   authSource: admin
-  # DataCenter 第二库（VI_ICU_EXAM* / VI_ICU_ZYBR）
-  center:
-    database: DataCenter
 
 spring:
   application:
@@ -30,6 +27,8 @@ survey:
   form-definition: classpath:survey-form-definition.json
   collection: icu_survey_form
   autofill-cache-ttl-seconds: 300
+  # CORS 默认关闭（同源部署不需要）；跨域嵌入时填宿主 origin，逗号分隔，勿填 *
+  cors-allowed-origins: ""
 
 logging:
   level:

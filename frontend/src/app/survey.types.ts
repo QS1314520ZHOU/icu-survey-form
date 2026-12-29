@@ -25,6 +25,7 @@ export interface SurveyMeta {
 export interface SurveyDefinition {
   meta: SurveyMeta;
   sections: SurveySection[];
+  field_indicators?: Record<string, { indicator: string; part: string }>;
 }
 
 export interface SurveyFormResponse {
@@ -66,7 +67,6 @@ export interface AutofillResponse {
   values: Record<string, unknown>;
   sources?: Record<string, string>;
   notes?: Record<string, string>;
-  report_has_data?: boolean;
   cached?: boolean;
 }
 
@@ -105,8 +105,10 @@ export interface IndicatorDetail {
   patient_source_configured: boolean;
   patient_list_needed: boolean;
   note?: string;
+  patient_list_implemented?: boolean;
   snapshot: {
     algorithm_version: number;
+    part?: string;
     included: string[];
     excluded: { id: string; reason: string }[];
     count: number;

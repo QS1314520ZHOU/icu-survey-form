@@ -1,5 +1,7 @@
 package com.icu.survey.service;
 
+import com.icu.survey.config.SurveyCacheConfig;
+import com.icu.survey.model.FormDefinition;
 import com.icu.survey.model.SaveSurveyRequest;
 import com.icu.survey.model.SurveyFormResponse;
 import com.mongodb.client.model.Filters;
@@ -14,6 +16,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 调查表 Mongo 读写。
@@ -26,11 +29,22 @@ public class SurveyFormService {
 
     private static final Logger log = LoggerFactory.getLogger(SurveyFormService.class);
     public static final String COLLECTION = "icu_survey_form";
+    private static final Pattern AUTO_SOURCE = Pattern.compile(
+            "indicator:ICU-[0-9]+(?:-[0-9]+h)?:(numerator|denominator)(:confirmed)?|default|system");
+    private static final int MAX_TEXT_LENGTH = 2000;
 
     private final MongoTemplate mongoTemplate;
+    private final FormDefinitionService definitionService;
+    private final String collection;
 
-    public SurveyFormService(MongoTemplate mongoTemplate) {
+    public SurveyFormService(MongoTemplate mongoTemplate,
+                             FormDefinitionService definitionService,
+                             SurveyCacheConfig.SurveyCacheProperties properties) {
         this.mongoTemplate = mongoTemplate;
+        this.definitionService = definitionService;
+        String configured = properties == null ? null : properties.getCollection();
+        this.collection = configured == null || configured.trim().isEmpty()
+                ? COLLECTION : configured.trim();
     }
 
     public static String docId(String formId, String deptCode) {
@@ -55,20 +69,23 @@ public class SurveyFormService {
 
     public SurveyFormResponse load(String formId, String deptCode, String period) {
         String dept = normalizeDept(deptCode);
-        String p = isValidPeriod(period) ? period.trim() : "";
+        String p = period == null || period.trim().isEmpty() ? "" : period.trim();
+        if (!p.isEmpty() && !isValidPeriod(p)) {
+            throw new IllegalArgumentException("period 须为 YYYY-MM 格式");
+        }
         SurveyFormResponse resp = new SurveyFormResponse();
-        resp.setFormId(formId == null || formId.trim().isEmpty() ? "P01" : formId.trim());
+        resp.setFormId(validateFormId(formId));
         resp.setDeptCode(dept);
         resp.setPeriod(p);
         resp.setValues(new LinkedHashMap<>());
         resp.setAutoSources(new LinkedHashMap<>());
         try {
-            Document doc = mongoTemplate.getCollection(COLLECTION)
+            Document doc = mongoTemplate.getCollection(collection)
                     .find(Filters.eq("_id", docId(resp.getFormId(), dept, p))).first();
             if (doc == null && !p.isEmpty()) {
                 // 旧版无月份文档：仅当其保存月份与所查月份一致时才作为该月数据读出，
                 // 避免切月份时把上个月填报串过来；下次保存即落为按月文档。
-                Document legacy = mongoTemplate.getCollection(COLLECTION)
+                Document legacy = mongoTemplate.getCollection(collection)
                         .find(Filters.eq("_id", docId(resp.getFormId(), dept))).first();
                 if (legacy != null && p.equals(monthOf(legacy.get("updated_at")))) {
                     doc = legacy;
@@ -100,28 +117,44 @@ public class SurveyFormService {
         if (payload == null || payload.getValues() == null) {
             throw new IllegalArgumentException("values 须为对象");
         }
-        String formId = payload.getFormId() == null || payload.getFormId().trim().isEmpty()
-                ? "P01" : payload.getFormId().trim();
+        String formId = validateFormId(payload.getFormId());
         String dept = normalizeDept(payload.getDeptCode());
         String period = payload.getPeriod() == null ? "" : payload.getPeriod().trim();
         if (!period.isEmpty() && !isValidPeriod(period)) {
             throw new IllegalArgumentException("period 须为 YYYY-MM 格式");
         }
+        if (!period.isEmpty() && isFuturePeriod(period)) {
+            throw new IllegalArgumentException("不能填报未来月份");
+        }
+        String updatedBy = payload.getUpdatedBy() == null ? "" : payload.getUpdatedBy().trim();
+        if (updatedBy.length() > 64) {
+            throw new IllegalArgumentException("填报人过长");
+        }
 
+        Map<String, FormDefinition.Field> fields = definitionService.fieldMap();
         Document valuesDoc = new Document();
         for (Map.Entry<String, Object> entry : payload.getValues().entrySet()) {
             String key = entry.getKey() == null ? "" : entry.getKey().trim();
-            if (key.isEmpty()) {
-                continue;
+            FormDefinition.Field field = fields.get(key);
+            if (field == null) {
+                throw new IllegalArgumentException("未知字段: " + key);
             }
-            valuesDoc.put(key, normalizeValue(entry.getValue()));
+            valuesDoc.put(key, validateValue(field, entry.getValue()));
         }
 
         Document sourcesDoc = new Document();
         if (payload.getAutoSources() != null) {
             for (Map.Entry<String, String> entry : payload.getAutoSources().entrySet()) {
-                if (entry.getKey() != null && !entry.getKey().trim().isEmpty()) {
-                    sourcesDoc.put(entry.getKey().trim(), entry.getValue() == null ? "" : entry.getValue());
+                String key = entry.getKey() == null ? "" : entry.getKey().trim();
+                if (!fields.containsKey(key)) {
+                    throw new IllegalArgumentException("未知字段: " + key);
+                }
+                String source = entry.getValue() == null ? "" : entry.getValue().trim();
+                if (!source.isEmpty() && !AUTO_SOURCE.matcher(source).matches()) {
+                    throw new IllegalArgumentException("自动填充来源不合法: " + key);
+                }
+                if (!source.isEmpty()) {
+                    sourcesDoc.put(key, source);
                 }
             }
         }
@@ -134,18 +167,18 @@ public class SurveyFormService {
         doc.put("period", period);
         doc.put("values", valuesDoc);
         doc.put("auto_sources", sourcesDoc);
-        doc.put("updated_by", payload.getUpdatedBy() == null ? "" : payload.getUpdatedBy().trim());
+        doc.put("updated_by", updatedBy);
         doc.put("updated_at", Date.from(now));
 
         try {
-            mongoTemplate.getCollection(COLLECTION).replaceOne(
+            mongoTemplate.getCollection(collection).replaceOne(
                     Filters.eq("_id", doc.get("_id")),
                     doc,
                     new ReplaceOptions().upsert(true)
             );
         } catch (Exception e) {
             log.warn("survey form save failed: {}", e.getMessage());
-            throw new IllegalStateException("调查表写入失败: " + e.getMessage(), e);
+            throw new IllegalStateException("调查表写入失败", e);
         }
 
         int filled = 0;
@@ -169,6 +202,52 @@ public class SurveyFormService {
         result.put("filled", filled);
         result.put("updated_at", now.toString());
         return result;
+    }
+
+    static String validateFormId(String formId) {
+        String form = formId == null || formId.trim().isEmpty() ? "P01" : formId.trim();
+        if (!"P01".equals(form)) {
+            throw new IllegalArgumentException("未知表单: " + form);
+        }
+        return form;
+    }
+
+    public static boolean isFuturePeriod(String period) {
+        return java.time.YearMonth.parse(period)
+                .isAfter(java.time.YearMonth.now(java.time.ZoneId.of("Asia/Shanghai")));
+    }
+
+    /** 按字段定义校验填报值：跳过项强制为空，数值须为非负有限数，单选须在选项内，文本限长 */
+    static Object validateValue(FormDefinition.Field field, Object raw) {
+        if (field.isSkip()) {
+            return "";
+        }
+        if (raw == null) {
+            return "";
+        }
+        if (raw instanceof Map || raw instanceof Iterable) {
+            throw new IllegalArgumentException("字段 " + field.getName() + " 须为单值");
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.isEmpty()) {
+            return "";
+        }
+        if ("数值".equals(field.getType())) {
+            Double num = SurveyAutofillService.asNumber(raw);
+            if (num == null || num < 0) {
+                throw new IllegalArgumentException("字段 " + field.getName() + " 须为非负数值");
+            }
+            return SurveyAutofillService.asIntIfWhole(num);
+        }
+        if ("单选".equals(field.getType())
+                && field.getOptions() != null && !field.getOptions().isEmpty()
+                && !field.getOptions().contains(text)) {
+            throw new IllegalArgumentException("字段 " + field.getName() + " 选项不合法");
+        }
+        if (text.length() > MAX_TEXT_LENGTH) {
+            throw new IllegalArgumentException("字段 " + field.getName() + " 内容过长");
+        }
+        return text;
     }
 
     @SuppressWarnings("unchecked")
@@ -199,40 +278,11 @@ public class SurveyFormService {
         if (instant == null) {
             return "";
         }
-        return java.time.YearMonth.from(instant.atZone(java.time.ZoneId.systemDefault())).toString();
+        return java.time.YearMonth.from(instant.atZone(java.time.ZoneId.of("Asia/Shanghai"))).toString();
     }
 
     private String normalizeDept(String deptCode) {
-        String dept = deptCode == null ? "" : deptCode.trim();
-        return dept.isEmpty() ? "all" : dept;
+        return IndicatorDetailService.normalizeDept(deptCode);
     }
 
-    private Object normalizeValue(Object v) {
-        if (v == null) {
-            return "";
-        }
-        if (v instanceof Boolean || v instanceof Integer || v instanceof Long
-                || v instanceof Double || v instanceof Float) {
-            return v;
-        }
-        String s = String.valueOf(v).trim();
-        if (s.isEmpty()) {
-            return "";
-        }
-        try {
-            if (s.contains(".")) {
-                return Double.parseDouble(s);
-            }
-            if (s.matches("-?\\d+")) {
-                long n = Long.parseLong(s);
-                if (n >= Integer.MIN_VALUE && n <= Integer.MAX_VALUE) {
-                    return (int) n;
-                }
-                return n;
-            }
-        } catch (NumberFormatException ignored) {
-            // keep string
-        }
-        return s;
-    }
 }

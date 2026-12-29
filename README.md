@@ -8,7 +8,7 @@
 | 存储 | **MongoDB**（集合 `icu_survey_form`） |
 | 前端 | **Angular 20.3.x** |
 
-> 本机当前 JDK 为 27；`pom.xml` 已固定 `maven.compiler.release=15`，用 JDK 15+ 均可编译。若使用 JDK 27 构建 2.7.18，偶发 lombok/字节码差异时可换 JDK 15/17 构建。
+> `pom.xml` 已固定 `maven.compiler.release=15`，用 JDK 15+ 均可编译（本机以 JDK 17 实跑通过）。
 
 ## 目录
 
@@ -21,7 +21,7 @@ icu-survey-form/
 │       │   ├── SurveyFormApplication.java
 │       │   ├── config/
 │       │   ├── model/
-│       │   ├── service/              # 定义加载 / Mongo CRUD / 自动填充
+│       │   ├── service/              # 定义加载 / Mongo CRUD / 自动填充 / 指标明细
 │       │   └── web/SurveyController.java
 │       └── resources/
 │           ├── application.yml
@@ -50,10 +50,10 @@ icu-survey-form/
 | GET | `/api/survey-form?form_id=P01&dept_code=all&period=YYYY-MM` | 读取该月填报（按月存取） |
 | POST | `/api/survey-form` | 保存（`_id = form_id\|dept_code\|period` upsert，按月一份） |
 | GET | `/api/survey-form/autofill?period=YYYY-MM&icu_unit=all&nocache=` | 自动填充 |
-| GET | `/api/survey-form/indicator/{code}/detail?period=YYYY-MM&dept_code=all` | 指标明细：纳入条件+算法参数+病人清单+已确认快照 |
+| GET | `/api/survey-form/indicator/{code}/detail?period=YYYY-MM&dept_code=all&part=numerator\|denominator` | 指标明细：纳入条件+算法参数+病人清单+已确认快照（按分子/分母分开） |
 | PUT | `/api/survey-form/indicator/{code}/algorithm` | 修改指标算法参数（版本递增，存 `icu_survey_indicator_algorithm`） |
-| POST | `/api/survey-form/indicator/{code}/confirm` | 确认纳入快照（纳入/排除清单+算法版本，存 `icu_survey_indicator_snapshot`） |
-| GET | `/api/survey-form/definition` | 字段定义 |
+| POST | `/api/survey-form/indicator/{code}/confirm` | 确认纳入快照（body 含 `part`，纳入/排除须完整覆盖当前清单、排除必填原因、算法版本须为当前版本；仅 ICU-04 可确认，存 `icu_survey_indicator_snapshot`） |
+| GET | `/api/survey-form/definition` | 字段定义（含 `field_indicators` 字段-指标映射，前端据此显示「明细」入口） |
 
 **GET 响应**
 
@@ -62,7 +62,7 @@ icu-survey-form/
   "form_id": "P01",
   "dept_code": "all",
   "values": { "P01.S1.I001": "是" },
-  "auto_sources": { "P01.S2.I001": "report:11.1+11.2" },
+  "auto_sources": { "P01.S2.I001": "indicator:ICU-04:denominator" },
   "updated_at": "2026-...",
   "updated_by": "",
   "db_ready": true
@@ -90,7 +90,7 @@ icu-survey-form/
   "icu_unit": "all",
   "has_data": true,
   "values": { "P01.S2.I001": 120 },
-  "sources": { "P01.S2.I001": "report:11.1+11.2" },
+  "sources": { "P01.S2.I001": "indicator:ICU-04:denominator" },
   "notes": { "P01.S2.I012": "全院抗菌药物使用人数暂无系统数据源，请人工填报" },
   "cached": false
 }
@@ -100,7 +100,31 @@ icu-survey-form/
 
 - `values[code] = null` / 空 → 系统无数据，**不编造**，人工填写
 - `notes` 解释无数据源字段
-- 自动项带 `auto_sources`，手工修改后去掉「自动」标记
+- 自动项带 `auto_sources`，手工修改后去掉「自动」标记；已确认纳入（`:confirmed`）不被自动填充覆盖
+- ICU-05 只认严格分母分项（`denominatorComplete`+`strictDenominator`+`ruleVersion`），
+  分子/分母取 `formalCompleted`/`strictDenominator`，待复核病例不进正式分母；
+  历史预聚合分项不全时不填数并在 `notes` 明示，须先按严格口径重建预聚合
+- 指定科室查不到汇总时不回退全部 ICU 的数字；`all` 的科室键过滤占位脏行后拼接，与质控 rebuild 一致
+- 全部 ARDS 人数（`P01.S4.I001`）、俯卧位总人数（`P01.S4.I037`）与 ICU-08 中重度口径不同，不自动填，人工填报
+
+## 指标明细与算法参数
+
+- 21 个指标中 ICU-01/02/03 为资源类，不对应病人队列；其余 18 个需清单的目前**只有 ICU-04**
+  真接通 SmartCare（`patient` 在科队列按科室过滤、人数去重 + `score` 首次 APACHEⅡ），
+  其余 17 个只显示纳入条件与分子/分母汇总并明示「病人清单暂未实现」，不编造病人
+- 算法参数按指标**全局**保存（不分科室/月份，存 `icu_survey_indicator_algorithm`，版本原子递增）；
+  ICU-04 阈值改后清单按新阈值检索，抽屉汇总仍为预聚合的 15 分口径并明示；
+  未接通指标的参数保存仅留痕，不重算汇总数，界面明示
+- 确认快照按 指标|科室|月份|分子或分母 分开存，分子与分母互不覆盖；
+  旧版不分分子/分母的快照口径不明，不再套用，需重新确认
+- 不能填报/确认未来月份；保存填报按字段定义校验（未知字段、负数、单选越界、跳过项有值均拒绝/清空）
+
+## 部署与授权（重要）
+
+本服务**没有内置登录鉴权**：接口含病人姓名/床号/住院号（ICU-04 清单）与保存/改算法/确认等写操作。
+只能部署在医院内网或宿主系统网关之后，由宿主/网关做身份与权限控制，**不得直接暴露到公网**。
+CORS 默认关闭（同源部署不需要）；跨域嵌入时用 `survey.cors-allowed-origins` 填宿主 origin（勿填 `*`）。
+前端 postMessage 只接受宿主父窗口消息，上下文只回传来信 origin。
 
 ## 自动填充策略（直连 MongoDB，不依赖质控 HTTP）
 
@@ -154,8 +178,8 @@ java -jar icu-survey-form-1.0.0.jar
 | `mongo.username` | `""` | 用户名（空则不鉴权） |
 | `mongo.password` | `""` | 密码 |
 | `mongo.authSource` | `admin` | 鉴权库 |
-| `mongo.center.database` | `DataCenter` | 第二库（VI_ICU_EXAM* / VI_ICU_ZYBR） |
 | `server.port` / `--server.port` | `8081` | HTTP 端口 |
+| `survey.cors-allowed-origins` | `""`（关闭） | 跨域宿主 origin，逗号分隔 |
 
 配置文件：`backend/src/main/resources/application.yml`
 
@@ -167,8 +191,6 @@ mongo:
   username: ""
   password: ""
   authSource: admin
-  center:
-    database: DataCenter
 ```
 
 手动分步（等价）：
@@ -197,7 +219,7 @@ mvn spring-boot:run
 
 端口：**8081**（`server.port`）
 
-### 4. 前端
+### 3. 前端
 
 > Windows 下请用 `npm.cmd`（避免 PowerShell 执行策略拦 `npm.ps1`）
 
@@ -215,25 +237,8 @@ npm.cmd run build
 # 产物 dist/icu-survey-form
 ```
 
-开发时建议把前端代理到后端。在 `frontend/proxy.conf.json`：
-
-```json
-{
-  "/api": {
-    "target": "http://127.0.0.1:8081",
-    "secure": false,
-    "changeOrigin": true
-  }
-}
-```
-
-然后：
-
-```bash
-ng serve --proxy-config proxy.conf.json
-```
-
-（若使用 `@angular-devkit/build-angular:application`，也可在 `angular.json` 的 serve options 中配置 `proxyConfig`。）
+开发代理已配置好：`frontend/proxy.conf.json` 把 `/api` 转到 `http://127.0.0.1:8081`，
+`angular.json` 的 serve 已引用它，`npm.cmd start` 即可，无需再加 `--proxy-config`。
 
 ## 环境变量 / 配置
 
@@ -257,4 +262,5 @@ cd backend
 mvn test
 ```
 
-覆盖：153 字段/5 分区定义、FIELD_MAP 核心映射、数值取整、dept_key 解析、Mongo autofill。
+覆盖：153 字段/5 分区定义、FIELD_MAP 核心映射、数值取整、dept_key 清洗、ICU-05 严格分母防御、
+算法参数/确认清单/保存值校验、快照分子分母分离、Mongo autofill（无库时走超时降级）。

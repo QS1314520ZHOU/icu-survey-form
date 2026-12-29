@@ -61,6 +61,7 @@ export class SurveyApiService {
     body: {
       period: string;
       dept_code: string;
+      part: string;
       algorithm_version: number;
       included: string[];
       excluded: { id: string; reason: string }[];

@@ -1,9 +1,10 @@
 $ErrorActionPreference = "Continue"
-$jar = "D:\icu-quality-dashboard\icu-survey-form\backend\target\icu-survey-form-1.0.0.jar"
+$backendDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$jar = Join-Path $backendDir "target\icu-survey-form-1.0.0.jar"
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = "java"
 $psi.Arguments = "-jar `"$jar`""
-$psi.WorkingDirectory = "D:\icu-quality-dashboard\icu-survey-form\backend"
+$psi.WorkingDirectory = $backendDir
 $psi.RedirectStandardOutput = $true
 $psi.RedirectStandardError = $true
 $psi.UseShellExecute = $false
@@ -26,7 +27,7 @@ try {
 } catch { Write-Host ("API FAIL " + $_.Exception.Message) }
 
 try {
-  $js = Get-ChildItem "D:\icu-quality-dashboard\icu-survey-form\frontend\dist\icu-survey-form\browser\main-*.js" | Select-Object -First 1
+  $js = Get-ChildItem (Join-Path $backendDir "..\frontend\dist\icu-survey-form\browser\main-*.js") | Select-Object -First 1
   $url = "http://127.0.0.1:8081/" + $js.Name
   $r = Invoke-WebRequest -Uri $url -TimeoutSec 15 -UseBasicParsing
   Write-Host ("JS status=" + $r.StatusCode + " bytes=" + $r.RawContentLength)

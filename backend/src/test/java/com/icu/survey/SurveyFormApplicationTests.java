@@ -36,7 +36,12 @@ class SurveyFormApplicationTests {
     void fieldMapCoversCoreSurveyCodes() {
         assertThat(SurveyAutofillService.FIELD_MAP).containsKey("P01.S2.I001");
         assertThat(SurveyAutofillService.FIELD_MAP).containsKey("P01.S2.I008");
-        assertThat(SurveyAutofillService.FIELD_MAP).containsKey("P01.S4.I037");
+        assertThat(SurveyAutofillService.FIELD_MAP).containsKey("P01.S4.I034");
+        // 定义接口带字段-指标映射，前端明细入口不依赖自动填充是否命中
+        assertThat(definitionService.load().getFieldIndicators())
+                .containsKey("P01.S2.I007");
+        assertThat(definitionService.load().getFieldIndicators().get("P01.S2.I007"))
+                .containsEntry("indicator", "ICU-04").containsEntry("part", "numerator");
         assertThat(SurveyAutofillService.FIELD_MAP.get("P01.S2.I008").indicatorCode)
                 .isEqualTo("ICU-05-1h");
         assertThat(SurveyAutofillService.FIELD_MAP.get("P01.S2.I008").part)

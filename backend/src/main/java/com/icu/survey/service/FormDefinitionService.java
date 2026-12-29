@@ -10,7 +10,6 @@ import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -47,6 +46,7 @@ public class FormDefinitionService {
                 Resource resource = resourceLoader.getResource(location);
                 try (InputStream in = resource.getInputStream()) {
                     cached = objectMapper.readValue(in, FormDefinition.class);
+                    cached.setFieldIndicators(fieldIndicators());
                     log.info("Loaded survey form definition from {}: formId={}, sections={}, fields={}",
                             location,
                             cached.getMeta() == null ? null : cached.getMeta().getFormId(),
@@ -90,20 +90,31 @@ public class FormDefinitionService {
         return n;
     }
 
-    public Map<String, Boolean> numericCodes() {
+    /** 字段 code → 字段定义（保存校验用） */
+    public Map<String, FormDefinition.Field> fieldMap() {
+        Map<String, FormDefinition.Field> map = new LinkedHashMap<>();
         FormDefinition def = load();
-        Map<String, Boolean> map = new LinkedHashMap<>();
-        if (def.getSections() == null) {
-            return Collections.unmodifiableMap(map);
-        }
-        for (FormDefinition.Section section : def.getSections()) {
-            if (section.getFields() == null) {
-                continue;
-            }
-            for (FormDefinition.Field field : section.getFields()) {
-                map.put(field.getCode(), "数值".equals(field.getType()));
+        if (def.getSections() != null) {
+            for (FormDefinition.Section section : def.getSections()) {
+                if (section.getFields() != null) {
+                    for (FormDefinition.Field field : section.getFields()) {
+                        map.put(field.getCode(), field);
+                    }
+                }
             }
         }
-        return Collections.unmodifiableMap(map);
+        return map;
+    }
+
+    /** 字段 code → {indicator, part}，与自动填充 FIELD_MAP 同一来源，前端据此显示「明细」入口 */
+    static Map<String, Map<String, String>> fieldIndicators() {
+        Map<String, Map<String, String>> map = new LinkedHashMap<>();
+        SurveyAutofillService.FIELD_MAP.forEach((code, ref) -> {
+            Map<String, String> entry = new LinkedHashMap<>();
+            entry.put("indicator", ref.indicatorCode);
+            entry.put("part", ref.part);
+            map.put(code, entry);
+        });
+        return map;
     }
 }

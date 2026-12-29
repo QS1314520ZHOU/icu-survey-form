@@ -5,7 +5,12 @@ import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -44,9 +49,9 @@ public class MongoUriEnvironmentPostProcessor implements EnvironmentPostProcesso
         String user = username == null ? "" : username.trim();
         String pass = password == null ? "" : password;
         if (!user.isEmpty()) {
-            sb.append(user);
+            sb.append(encode(user));
             if (!pass.isEmpty()) {
-                sb.append(':').append(pass);
+                sb.append(':').append(encode(pass));
             }
             sb.append('@');
         }
@@ -54,9 +59,14 @@ public class MongoUriEnvironmentPostProcessor implements EnvironmentPostProcesso
         sb.append(':').append(port <= 0 ? 27017 : port);
         sb.append('/');
         sb.append(database.isEmpty() ? "SmartCare" : database);
+        List<String> options = new ArrayList<>();
         if (!user.isEmpty() && !authSource.isEmpty()) {
-            sb.append("?authSource=").append(authSource);
+            options.add("authSource=" + encode(authSource));
         }
+        // 数据库不可达时快速失败，避免接口长时间挂起（默认 serverSelection 30s）
+        options.add("serverSelectionTimeoutMS=5000");
+        options.add("connectTimeoutMS=5000");
+        sb.append('?').append(String.join("&", options));
 
         Map<String, Object> props = new HashMap<>();
         props.put("spring.data.mongodb.uri", sb.toString());
@@ -66,6 +76,16 @@ public class MongoUriEnvironmentPostProcessor implements EnvironmentPostProcesso
             props.put("spring.data.mongodb.password", "");
         }
         environment.getPropertySources().addFirst(new MapPropertySource("mongoFromYaml", props));
+    }
+
+    /** URI userinfo/参数百分号编码，密码含 @ : / # 等字符时不破坏连接串 */
+    private static String encode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8.name())
+                    .replace("+", "%20");
+        } catch (UnsupportedEncodingException e) {
+            return value;
+        }
     }
 
     private static String firstNonEmpty(String... values) {

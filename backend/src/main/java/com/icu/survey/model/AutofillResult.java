@@ -1,6 +1,7 @@
 package com.icu.survey.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.Map;
 
@@ -8,12 +9,13 @@ import java.util.Map;
 public class AutofillResult {
 
     private String period;
+    @JsonProperty("icu_unit")
     private String icuUnit;
+    @JsonProperty("has_data")
     private boolean hasData;
     private Map<String, Object> values;
     private Map<String, String> sources;
     private Map<String, String> notes;
-    private boolean reportHasData;
     private boolean cached;
 
     public String getPeriod() {
@@ -64,13 +66,6 @@ public class AutofillResult {
         this.notes = notes;
     }
 
-    public boolean isReportHasData() {
-        return reportHasData;
-    }
-
-    public void setReportHasData(boolean reportHasData) {
-        this.reportHasData = reportHasData;
-    }
 
     public boolean isCached() {
         return cached;

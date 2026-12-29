@@ -28,7 +28,7 @@ Write-Host "Frontend OK: $index"
 Write-Host "==> [2/3] Maven package (embed frontend static)"
 Push-Location $be
 try {
-  & mvn -q -DskipTests clean package
+  & mvn -q clean package
   if ($LASTEXITCODE -ne 0) { throw "mvn package failed" }
 } finally {
   Pop-Location

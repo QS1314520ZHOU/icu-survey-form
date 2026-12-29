@@ -11,6 +11,9 @@ public class FormDefinition {
 
     private Meta meta;
     private List<Section> sections;
+    /** 字段 code → {indicator, part}：可打开指标明细的字段（单一来源 FIELD_MAP，加载时注入） */
+    @JsonProperty("field_indicators")
+    private Map<String, Map<String, String>> fieldIndicators;
 
     public Meta getMeta() {
         return meta;
@@ -26,6 +29,14 @@ public class FormDefinition {
 
     public void setSections(List<Section> sections) {
         this.sections = sections;
+    }
+
+    public Map<String, Map<String, String>> getFieldIndicators() {
+        return fieldIndicators;
+    }
+
+    public void setFieldIndicators(Map<String, Map<String, String>> fieldIndicators) {
+        this.fieldIndicators = fieldIndicators;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
